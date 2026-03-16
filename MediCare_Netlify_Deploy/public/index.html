@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MediCare Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --p:#0B5FBF;--p1:#1A73E8;--p2:#0A4A9E;--p3:#D6E8FF;
+  --t:#01A07A;--t1:#02C898;--t3:#D0F5EC;
+  --a:#F4821F;
+  --n1:#0D1B35;--n2:#2D4060;--n3:#5A729A;--n4:#9FB5D5;--n5:#D4E2F5;--n6:#EEF4FF;--n7:#F7FAFE;
+  --danger:#E53935;--warn:#F59E0B;--succ:#22C55E;
+  --font:'DM Sans',sans-serif;--display:'Fraunces',serif;
+  --sh1:0 2px 14px rgba(11,95,191,.10);--sh2:0 8px 32px rgba(11,95,191,.16);--sh3:0 20px 60px rgba(11,95,191,.20);
+  --rad:14px;--rad2:20px;--rad3:28px;
+}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--n7);color:var(--n1);overflow-x:hidden;}
+a{text-decoration:none;color:inherit;}
+button{cursor:pointer;font-family:var(--font);}
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-thumb{background:var(--n4);border-radius:10px;}
+
+/* ── SCREEN SYSTEM ── */
+.screen{display:none;min-height:100vh;}
+.screen.active{display:block;}
+#s2.active{display:flex;align-items:center;justify-content:center;padding:90px 20px 40px;}
+#s3.active,#s4.active{display:flex;}
+
+/* ── TOAST ── */
+.toast{position:fixed;top:78px;right:20px;z-index:9999;padding:13px 20px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;box-shadow:var(--sh2);transform:translateX(120%);transition:transform .3s;max-width:320px;display:flex;align-items:center;gap:10px;}
+.toast.show{transform:translateX(0);}
+.toast.success{background:#22C55E;}
+.toast.error{background:#E53935;}
+.toast.info{background:var(--p1);}
+.toast-icon{font-size:16px;}
+
+/* ── LOADING ── */
+.overlay{position:fixed;inset:0;background:rgba(255,255,255,.92);z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.overlay.hidden{display:none;}
+.spin{width:42px;height:42px;border:4px solid var(--n5);border-top-color:var(--p1);border-radius:50%;animation:sp .7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.overlay-txt{font-size:14px;color:var(--n3);}
+
+/* ── NAVBAR ── */
+.navbar{position:fixed;top:0;left:0;right:0;z-index:999;background:rgba(255,255,255,.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--n5);height:66px;display:flex;align-items:center;padding:0 5%;gap:12px;}
+.nav-logo{display:flex;align-items:center;gap:10px;cursor:pointer;margin-right:auto;}
+.nav-logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--p),var(--t1));display:flex;align-items:center;justify-content:center;}
+.nav-logo-icon svg{width:20px;height:20px;fill:#fff;}
+.nav-brand{font-family:var(--display);font-size:19px;font-weight:700;color:var(--p);}
+.nav-brand span{color:var(--t);}
+.nav-links{display:flex;gap:4px;}
+.nav-link{padding:7px 13px;border-radius:8px;font-size:14px;font-weight:500;color:var(--n2);border:none;background:none;cursor:pointer;transition:all .2s;}
+.nav-link:hover,.nav-link.act{background:var(--p3);color:var(--p);}
+.nav-guest{display:flex;gap:10px;}
+.btn-out{padding:8px 18px;border-radius:10px;border:1.5px solid var(--p);background:transparent;color:var(--p);font-size:14px;font-weight:600;transition:all .2s;}
+.btn-out:hover{background:var(--p);color:#fff;}
+.btn-fill{padding:8px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;font-size:14px;font-weight:600;box-shadow:0 3px 12px rgba(11,95,191,.25);transition:all .2s;}
+.btn-fill:hover{transform:translateY(-1px);box-shadow:var(--sh2);}
+.nav-user{display:flex;align-items:center;gap:10px;}
+.nav-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--t1));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.nav-name{font-size:13px;font-weight:600;color:var(--n1);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.btn-sm-out{padding:6px 14px;border-radius:9px;border:1.5px solid var(--n5);background:#fff;font-size:13px;font-weight:600;color:var(--n2);transition:all .2s;}
+.btn-sm-out:hover{border-color:var(--danger);color:var(--danger);}
+.hbg{display:none;background:none;border:none;padding:4px;}
+.hbg svg{width:22px;height:22px;color:var(--n2);}
+.mob-menu{position:fixed;top:66px;left:0;right:0;background:#fff;border-bottom:1px solid var(--n5);z-index:998;padding:12px 5%;flex-direction:column;gap:2px;box-shadow:var(--sh2);display:none;}
+.mob-menu.open{display:flex;}
+
+/* ══════════════════════════════════════════
+   SCREEN 1 — LANDING
+══════════════════════════════════════════ */
+#s1{background:#fff;padding-top:66px;}
+
+/* hero */
+.hero{padding:80px 5% 70px;display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;max-width:1280px;margin:0 auto;}
+.badge-pill{display:inline-flex;align-items:center;gap:8px;background:var(--p3);color:var(--p);font-size:12px;font-weight:700;padding:6px 14px;border-radius:20px;margin-bottom:22px;}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--t1);animation:pls 2s infinite;}
+@keyframes pls{0%,100%{transform:scale(1);}50%{transform:scale(1.6);opacity:.5;}}
+.hero h1{font-family:var(--display);font-size:52px;font-weight:700;line-height:1.09;color:var(--n1);margin-bottom:20px;letter-spacing:-1px;}
+.hero h1 em{color:var(--p);font-style:normal;}
+.hero h1 .g{color:var(--t);}
+.hero-sub{font-size:17px;color:var(--n3);line-height:1.7;margin-bottom:34px;max-width:460px;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:38px;}
+.hbtn{padding:13px 26px;border-radius:12px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;transition:all .2s;}
+.hbtn.pr{background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;border:none;box-shadow:0 6px 22px rgba(11,95,191,.28);}
+.hbtn.pr:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(11,95,191,.36);}
+.hbtn.se{background:#fff;color:var(--n1);border:1.5px solid var(--n5);}
+.hbtn.se:hover{border-color:var(--p);color:var(--p);}
+.hero-stats{display:flex;gap:30px;}
+.hs-v{font-family:var(--display);font-size:26px;font-weight:700;color:var(--p);}
+.hs-l{font-size:12px;color:var(--n3);margin-top:2px;}
+
+/* phone mockup */
+.hero-right{position:relative;display:flex;justify-content:center;}
+.phone{width:286px;height:598px;background:var(--n1);border-radius:42px;padding:11px;box-shadow:var(--sh3);position:relative;z-index:2;}
+.phone-inner{width:100%;height:100%;background:var(--n7);border-radius:33px;overflow:hidden;display:flex;flex-direction:column;}
+.phone-bar{height:42px;background:var(--p);display:flex;align-items:center;justify-content:space-between;padding:0 16px;}
+.phone-bar span{color:#fff;font-size:12px;font-weight:600;}
+.phone-body{flex:1;overflow:auto;padding:14px;}
+.ph-hcard{background:linear-gradient(135deg,var(--p),var(--p1));border-radius:14px;padding:14px;color:#fff;margin-bottom:12px;}
+.ph-greet{font-size:10px;opacity:.8;margin-bottom:2px;}
+.ph-name{font-size:14px;font-weight:700;}
+.ph-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+.ph-stat{background:rgba(255,255,255,.15);border-radius:8px;padding:8px;text-align:center;}
+.ph-stat .v{font-size:14px;font-weight:700;}
+.ph-stat .l{font-size:8px;opacity:.8;margin-top:1px;}
+.ph-label{font-size:11px;font-weight:700;color:var(--n1);margin-bottom:6px;}
+.ph-appt{background:#fff;border-radius:9px;padding:9px;margin-bottom:7px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.06);}
+.ph-dot{width:28px;height:28px;border-radius:50%;background:var(--p3);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--p);flex-shrink:0;}
+.ph-dn{font-size:10px;font-weight:600;color:var(--n1);}
+.ph-dt{font-size:8px;color:var(--n3);}
+.ph-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px;}
+.ph-gb{background:#fff;border-radius:9px;padding:8px 3px;text-align:center;}
+.ph-gb .i{font-size:14px;}
+.ph-gb .t{font-size:7px;color:var(--n3);margin-top:2px;}
+.phone-nav{height:52px;background:#fff;display:flex;align-items:center;justify-content:space-around;border-top:1px solid var(--n5);}
+.pn-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 10px;border-radius:8px;}
+.pn-item.a{background:var(--p3);}
+.pn-item svg{width:16px;height:16px;}
+.pn-item .t{font-size:7px;font-weight:600;}
+.pn-item.a svg,.pn-item.a .t{color:var(--p);}
+.pn-item:not(.a) svg,.pn-item:not(.a) .t{color:var(--n4);}
+/* float cards */
+.hfloat1{position:absolute;top:36px;right:-26px;background:#fff;border-radius:13px;padding:11px 14px;box-shadow:var(--sh2);display:flex;align-items:center;gap:9px;z-index:3;border:1px solid var(--n5);}
+.hfloat1 .fi{width:34px;height:34px;border-radius:9px;background:var(--t3);display:flex;align-items:center;justify-content:center;}
+.hfloat1 .fi svg{width:18px;height:18px;color:var(--t);}
+.hfloat1 .ft{font-size:11px;font-weight:700;color:var(--n1);}
+.hfloat1 .fs{font-size:9px;color:var(--n3);}
+.hfloat2{position:absolute;bottom:55px;left:-34px;background:#fff;border-radius:13px;padding:11px 14px;box-shadow:var(--sh2);z-index:3;border:1px solid var(--n5);}
+.hfloat2 .hl{font-size:9px;color:var(--n3);margin-bottom:3px;}
+.hfloat2 .hv{font-family:var(--display);font-size:20px;font-weight:700;color:var(--p);}
+.hfloat2 .hbar{height:5px;background:var(--n5);border-radius:4px;margin-top:5px;width:110px;overflow:hidden;}
+.hfloat2 .hfill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--p),var(--t1));width:82%;}
+.glow{position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(11,95,191,.07) 0%,transparent 70%);top:-100px;right:-80px;pointer-events:none;}
+
+/* sections */
+.sec{padding:80px 5%;max-width:1280px;margin:0 auto;}
+.sec-badge{display:inline-block;background:var(--p3);color:var(--p);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 13px;border-radius:20px;margin-bottom:12px;}
+.sec-title{font-family:var(--display);font-size:40px;font-weight:700;color:var(--n1);margin-bottom:12px;letter-spacing:-.5px;line-height:1.12;}
+.sec-sub{font-size:16px;color:var(--n3);max-width:540px;line-height:1.65;}
+
+/* features */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:50px;}
+.feat-card{background:#fff;border-radius:var(--rad2);padding:26px;border:1px solid var(--n5);transition:all .25s;}
+.feat-card:hover{transform:translateY(-4px);box-shadow:var(--sh2);}
+.feat-ico{width:50px;height:50px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;}
+.feat-ico svg{width:25px;height:25px;}
+.feat-card h3{font-size:17px;font-weight:700;margin-bottom:9px;}
+.feat-card p{font-size:13.5px;color:var(--n3);line-height:1.65;}
+
+/* CAROUSEL */
+.car-sec{background:linear-gradient(140deg,var(--p) 0%,var(--p2) 55%,#017A5E 100%);padding:76px 5%;overflow:hidden;position:relative;}
+.car-sec::before{content:'';position:absolute;width:500px;height:500px;border-radius:50%;border:70px solid rgba(255,255,255,.05);top:-180px;right:-180px;pointer-events:none;}
+.car-inner{max-width:1280px;margin:0 auto;}
+.car-head{text-align:center;margin-bottom:44px;}
+.car-head .sec-badge{background:rgba(255,255,255,.14);color:#fff;}
+.car-head .sec-title{color:#fff;}
+.car-head .sec-sub{color:rgba(255,255,255,.72);margin:0 auto;}
+.car-track-w{overflow:hidden;}
+.car-track{display:flex;gap:22px;transition:transform .5s cubic-bezier(.4,0,.2,1);}
+.car-slide{min-width:308px;max-width:308px;background:rgba(255,255,255,.10);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:var(--rad2);padding:26px;flex-shrink:0;}
+.sl-ico{width:46px;height:46px;border-radius:11px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.sl-ico svg{width:24px;height:24px;color:#fff;}
+.sl-title{font-size:17px;font-weight:700;color:#fff;margin-bottom:7px;}
+.sl-desc{font-size:13px;color:rgba(255,255,255,.76);line-height:1.65;margin-bottom:16px;}
+.sl-tag{display:inline-block;background:rgba(255,255,255,.14);color:#fff;font-size:10px;font-weight:700;padding:3px 11px;border-radius:20px;}
+.car-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:28px;}
+.car-btn{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;}
+.car-btn:hover{background:rgba(255,255,255,.24);}
+.car-btn svg{width:17px;height:17px;}
+.car-dots{display:flex;gap:7px;}
+.car-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);border:none;cursor:pointer;transition:all .2s;padding:0;}
+.car-dot.active{background:#fff;width:22px;border-radius:4px;}
+
+/* testimonials */
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:50px;}
+.testi-card{background:#fff;border-radius:var(--rad2);padding:26px;border:1px solid var(--n5);box-shadow:var(--sh1);}
+.t-stars{display:flex;gap:2px;margin-bottom:14px;}
+.t-stars span{color:#F59E0B;font-size:14px;}
+.t-txt{font-size:14px;color:var(--n2);line-height:1.7;margin-bottom:18px;font-style:italic;}
+.t-user{display:flex;align-items:center;gap:11px;}
+.t-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.t-name{font-size:13px;font-weight:700;color:var(--n1);}
+.t-role{font-size:11px;color:var(--n3);}
+
+/* doctors */
+.doc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:50px;}
+.doc-card{background:#fff;border-radius:var(--rad2);overflow:hidden;border:1px solid var(--n5);transition:all .25s;text-align:center;}
+.doc-card:hover{transform:translateY(-4px);box-shadow:var(--sh2);}
+.doc-img{height:140px;background:linear-gradient(135deg,var(--p3),var(--n5));display:flex;align-items:center;justify-content:center;font-size:46px;}
+.doc-nm{font-size:15px;font-weight:700;margin-bottom:3px;}
+.doc-sp{font-size:11px;color:var(--p);font-weight:600;margin-bottom:9px;}
+.doc-rt{font-size:12px;color:var(--n3);}
+.doc-book{margin:13px;width:calc(100% - 26px);padding:9px;border-radius:8px;background:var(--p3);border:none;color:var(--p);font-weight:700;font-size:13px;cursor:pointer;transition:all .2s;}
+.doc-book:hover{background:var(--p);color:#fff;}
+
+/* CTA */
+.cta-wrap{padding:0 5% 80px;background:#fff;}
+.cta-box{background:linear-gradient(135deg,#017A5E,var(--t));border-radius:var(--rad3);padding:56px;display:flex;align-items:center;justify-content:space-between;gap:36px;max-width:1280px;margin:0 auto;overflow:hidden;position:relative;}
+.cta-box::before{content:'';position:absolute;width:280px;height:280px;border-radius:50%;border:46px solid rgba(255,255,255,.07);right:-50px;top:-50px;}
+.cta-box h2{font-family:var(--display);font-size:34px;font-weight:700;color:#fff;margin-bottom:10px;}
+.cta-box p{color:rgba(255,255,255,.8);font-size:15px;max-width:420px;}
+.cta-btns{display:flex;gap:11px;flex-shrink:0;}
+.btn-w{padding:13px 26px;border-radius:11px;background:#fff;color:#017A5E;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:all .2s;}
+.btn-w:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.14);}
+.btn-ow{padding:13px 26px;border-radius:11px;background:transparent;color:#fff;font-size:14px;font-weight:700;border:2px solid rgba(255,255,255,.44);cursor:pointer;transition:all .2s;}
+.btn-ow:hover{background:rgba(255,255,255,.1);}
+
+/* footer */
+.footer{background:var(--n1);padding:52px 5% 26px;}
+.foot-inner{max-width:1280px;margin:0 auto;}
+.foot-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:44px;margin-bottom:40px;}
+.foot-logo{display:flex;align-items:center;gap:9px;margin-bottom:14px;}
+.foot-logo-ic{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--p1),var(--t1));display:flex;align-items:center;justify-content:center;}
+.foot-logo-ic svg{width:18px;height:18px;fill:#fff;}
+.foot-brand{font-family:var(--display);font-size:17px;font-weight:700;color:#fff;}
+.foot-desc{font-size:13px;color:var(--n4);line-height:1.7;margin-bottom:18px;}
+.foot-soc{display:flex;gap:9px;}
+.foot-sc{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;}
+.foot-sc svg{width:15px;height:15px;color:var(--n4);}
+.foot-col h4{font-size:11px;font-weight:700;color:#fff;margin-bottom:13px;letter-spacing:.06em;text-transform:uppercase;}
+.foot-col li{list-style:none;margin-bottom:9px;}
+.foot-col li a{font-size:13px;color:var(--n4);transition:.15s;}
+.foot-col li a:hover{color:var(--p3);}
+.foot-bot{border-top:1px solid rgba(255,255,255,.07);padding-top:20px;display:flex;justify-content:space-between;align-items:center;}
+.foot-copy{font-size:12px;color:var(--n4);}
+
+/* ══════════════════════════════════════════
+   SCREEN 2 — LOGIN/SIGNUP
+══════════════════════════════════════════ */
+#s2{background:var(--n7);padding-top:66px;}
+.login-wrap{display:grid;grid-template-columns:1fr 1fr;max-width:920px;width:calc(100% - 40px);background:#fff;border-radius:var(--rad3);overflow:hidden;box-shadow:var(--sh3);}
+/* left panel */
+.ll{background:linear-gradient(155deg,var(--p) 0%,var(--p2) 50%,#017A5E 100%);padding:52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;}
+.ll::before{content:'';position:absolute;width:380px;height:380px;border-radius:50%;border:55px solid rgba(255,255,255,.06);bottom:-140px;right:-140px;}
+.ll h2{font-family:var(--display);font-size:30px;font-weight:700;color:#fff;margin-bottom:11px;line-height:1.2;}
+.ll-sub{font-size:14px;color:rgba(255,255,255,.73);line-height:1.65;}
+.ll-feats{list-style:none;margin-top:32px;}
+.ll-feats li{display:flex;align-items:center;gap:11px;color:rgba(255,255,255,.84);font-size:13.5px;margin-bottom:13px;}
+.ll-chk{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ll-chk svg{width:11px;height:11px;color:#fff;}
+.ll-trust{display:flex;gap:18px;padding-top:32px;}
+.ll-stat .v{font-family:var(--display);font-size:22px;font-weight:700;color:#fff;}
+.ll-stat .l{font-size:10px;color:rgba(255,255,255,.62);}
+/* right panel */
+.lr{padding:52px;}
+.lr h3{font-size:24px;font-weight:700;color:var(--n1);margin-bottom:5px;}
+.lr-sub{font-size:14px;color:var(--n3);margin-bottom:28px;}
+/* google btn */
+.google-btn{width:100%;padding:13px;border-radius:11px;border:1.5px solid var(--n5);background:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600;color:var(--n2);margin-bottom:22px;transition:all .2s;cursor:pointer;font-family:var(--font);}
+.google-btn:hover{border-color:var(--p);background:var(--n6);box-shadow:var(--sh1);}
+.google-btn:active{transform:scale(.99);}
+.g-ico{width:20px;height:20px;flex-shrink:0;}
+.divider{display:flex;align-items:center;gap:13px;margin-bottom:22px;}
+.div-line{flex:1;height:1px;background:var(--n5);}
+.div-txt{font-size:12px;color:var(--n4);}
+.role-tabs{display:flex;gap:5px;background:var(--n6);border-radius:11px;padding:5px;margin-bottom:22px;}
+.role-tab{flex:1;padding:8px;border:none;background:transparent;border-radius:8px;font-size:13px;font-weight:600;color:var(--n3);cursor:pointer;transition:all .2s;font-family:var(--font);}
+.role-tab.active{background:#fff;color:var(--p);box-shadow:0 2px 8px rgba(11,95,191,.12);}
+.form-g{margin-bottom:16px;}
+.form-g label{display:block;font-size:13px;font-weight:600;color:var(--n2);margin-bottom:6px;}
+.form-g input{width:100%;padding:11px 13px;border:1.5px solid var(--n5);border-radius:10px;font-size:14px;font-family:var(--font);color:var(--n1);background:var(--n6);outline:none;transition:all .2s;}
+.form-g input:focus{border-color:var(--p);background:#fff;box-shadow:0 0 0 4px rgba(11,95,191,.08);}
+.forgot{text-align:right;margin-top:-10px;margin-bottom:14px;font-size:12px;}
+.forgot a{color:var(--p);cursor:pointer;}
+.btn-login{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;font-size:15px;font-weight:700;font-family:var(--font);cursor:pointer;transition:all .2s;}
+.btn-login:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(11,95,191,.28);}
+.login-sw{text-align:center;margin-top:16px;font-size:13px;color:var(--n3);}
+.login-sw a{color:var(--p);font-weight:600;cursor:pointer;}
+/* error msg */
+.form-err{background:#FEF2F2;color:var(--danger);border:1px solid #FECACA;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:500;margin-bottom:14px;display:none;}
+.form-err.show{display:block;}
+
+/* ══════════════════════════════════════════
+   SHARED DASHBOARD STYLES
+══════════════════════════════════════════ */
+.d-sidebar{width:224px;background:var(--n1);min-height:calc(100vh - 66px);position:sticky;top:66px;flex-shrink:0;display:flex;flex-direction:column;}
+.ds-logo{padding:18px 16px 13px;border-bottom:1px solid rgba(255,255,255,.07);}
+.ds-logo .br{font-family:var(--display);font-size:15px;font-weight:700;color:#fff;}
+.ds-logo .rl{font-size:10px;color:var(--n4);margin-top:2px;}
+.ds-nav{flex:1;padding:10px 8px;overflow-y:auto;}
+.ds-sec{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--n4);padding:0 10px;margin:13px 0 5px;}
+.ds-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--n4);font-size:13px;font-weight:500;margin-bottom:2px;transition:all .15s;}
+.ds-item:hover{background:rgba(255,255,255,.05);color:var(--n5);}
+.ds-item.active{background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;}
+.ds-item svg{width:16px;height:16px;flex-shrink:0;}
+.ds-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:9px;}
+.ds-user{padding:13px;border-top:1px solid rgba(255,255,255,.07);}
+.ds-uc{display:flex;align-items:center;gap:9px;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);}
+.ds-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--t1));display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;}
+.ds-ui span{font-size:12px;font-weight:600;color:#fff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;}
+.ds-ui small{font-size:10px;color:var(--n4);}
+.ds-lo{margin-left:auto;background:none;border:none;cursor:pointer;color:var(--n4);padding:3px;border-radius:5px;flex-shrink:0;}
+.ds-lo:hover{color:#ff6b6b;}
+.d-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.d-topbar{height:58px;background:#fff;border-bottom:1px solid var(--n5);display:flex;align-items:center;padding:0 24px;gap:12px;position:sticky;top:66px;z-index:50;}
+.d-title{font-size:17px;font-weight:700;flex:1;color:var(--n1);}
+.d-title small{font-size:12px;font-weight:400;color:var(--n3);margin-left:8px;}
+.srch-bar{display:flex;align-items:center;gap:7px;background:var(--n6);border:1.5px solid var(--n5);border-radius:10px;padding:7px 12px;width:200px;}
+.srch-bar input{border:none;background:transparent;font-family:var(--font);font-size:13px;color:var(--n1);outline:none;width:100%;}
+.srch-bar svg{width:14px;height:14px;color:var(--n4);flex-shrink:0;}
+.icon-btn{width:34px;height:34px;border-radius:9px;border:1.5px solid var(--n5);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;position:relative;}
+.icon-btn:hover{background:var(--p3);border-color:var(--p);}
+.icon-btn svg{width:16px;height:16px;color:var(--n2);}
+.notif-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;background:var(--danger);border-radius:50%;border:2px solid #fff;}
+.dl-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .2s;}
+.dl-btn:hover{transform:translateY(-1px);box-shadow:var(--sh2);}
+.dl-btn svg{width:14px;height:14px;}
+.d-content{flex:1;padding:24px;overflow-y:auto;}
+/* panels */
+.panel{display:none;}
+.panel.active{display:block;}
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:#fff;border-radius:var(--rad);padding:18px;border:1px solid var(--n5);box-shadow:var(--sh1);}
+.sc-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sc-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.sc-ic svg{width:19px;height:19px;}
+.sc-ic.b{background:var(--p3);} .sc-ic.b svg{color:var(--p);}
+.sc-ic.g{background:var(--t3);} .sc-ic.g svg{color:var(--t);}
+.sc-ic.o{background:#FFF0E0;} .sc-ic.o svg{color:var(--a);}
+.sc-ic.c{background:#E0F7FF;} .sc-ic.c svg{color:#0099CC;}
+.sc-tr{font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;}
+.sc-tr.up{background:#F0FDF4;color:var(--succ);}
+.sc-tr.dn{background:#FEF2F2;color:var(--danger);}
+.sc-v{font-family:var(--display);font-size:26px;font-weight:700;line-height:1;}
+.sc-l{font-size:12px;color:var(--n3);margin-top:4px;}
+/* card */
+.card{background:#fff;border-radius:var(--rad);padding:20px;border:1px solid var(--n5);box-shadow:var(--sh1);margin-bottom:16px;}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.card-title{font-size:15px;font-weight:700;color:var(--n1);}
+.card-sub{font-size:12px;color:var(--n3);margin-top:2px;}
+/* charts */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:16px;}
+.mini-bars{display:flex;align-items:flex-end;gap:6px;height:100px;}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.bar{width:100%;border-radius:4px 4px 0 0;}
+.bar.p{background:linear-gradient(180deg,var(--p1),var(--p));}
+.bar.s{background:var(--n5);}
+.bar-lb{font-size:9px;color:var(--n4);}
+.donut-w{display:flex;flex-direction:column;align-items:center;gap:12px;}
+.donut-s{width:108px;height:108px;}
+.lg-item{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--n3);margin-bottom:6px;}
+.lg-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;}
+.tbl th{padding:9px 13px;text-align:left;font-size:10px;font-weight:700;color:var(--n4);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--n5);background:var(--n7);}
+.tbl td{padding:11px 13px;border-bottom:1px solid var(--n5);}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--n7);}
+/* badges */
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;}
+.badge.su{background:#F0FDF4;color:var(--succ);}
+.badge.wa{background:#FFFBEB;color:var(--warn);}
+.badge.da{background:#FEF2F2;color:var(--danger);}
+.badge.in{background:var(--p3);color:var(--p);}
+.badge.te{background:var(--t3);color:var(--t);}
+.av-s{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--t1));display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700;vertical-align:middle;margin-right:6px;}
+/* btns */
+.btn-s{padding:5px 13px;border-radius:8px;border:1.5px solid var(--n5);background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:var(--n1);font-family:var(--font);transition:all .15s;}
+.btn-s:hover{background:var(--n6);}
+.btn-s.p{background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;border-color:transparent;}
+.btn-s.p:hover{transform:translateY(-1px);}
+.btn-s.t{background:var(--t);color:#fff;border-color:transparent;}
+/* quick actions */
+.qa-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:22px;}
+.qa-btn{background:#fff;border:1.5px solid var(--n5);border-radius:var(--rad);padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;transition:all .2s;text-align:center;}
+.qa-btn:hover{border-color:var(--p);background:var(--p3);transform:translateY(-2px);}
+.qa-ic{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;}
+.qa-ic svg{width:21px;height:21px;}
+.qa-lbl{font-size:11px;font-weight:600;color:var(--n2);}
+/* appointments */
+.appt-list{display:flex;flex-direction:column;gap:9px;}
+.appt-item{display:flex;align-items:center;gap:13px;padding:13px 16px;background:#fff;border:1px solid var(--n5);border-radius:12px;transition:all .15s;}
+.appt-item:hover{box-shadow:var(--sh1);border-color:var(--n4);}
+.appt-t .ti{font-size:13px;font-weight:700;color:var(--p);}
+.appt-t .am{font-size:10px;color:var(--n3);}
+.appt-dv{width:2px;height:36px;background:var(--n5);border-radius:2px;}
+.appt-inf{flex:1;}
+.appt-nm{font-size:13px;font-weight:600;color:var(--n1);}
+.appt-dt{font-size:11px;color:var(--n3);margin-top:2px;}
+/* reports grid */
+.rep-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;}
+.rep-card{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--n5);border-radius:12px;padding:14px;}
+.fi-ic{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fi-ic svg{width:22px;height:22px;}
+.fi-ic.pdf{background:#FEF2F2;} .fi-ic.pdf svg{color:var(--danger);}
+.fi-ic.xls{background:#F0FDF4;} .fi-ic.xls svg{color:var(--succ);}
+.fi-nm{font-size:13px;font-weight:700;color:var(--n1);}
+.fi-mt{font-size:11px;color:var(--n3);margin-top:2px;}
+/* notif */
+.notif-list{display:flex;flex-direction:column;gap:9px;}
+.notif-item{display:flex;gap:11px;padding:13px;background:#fff;border:1px solid var(--n5);border-radius:11px;}
+.notif-item.unread{border-left:3px solid var(--p1);}
+.nd{width:7px;height:7px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+.nd.u{background:var(--p1);} .nd.r{background:var(--n5);}
+.n-txt{font-size:13px;color:var(--n1);}
+.n-tm{font-size:11px;color:var(--n3);margin-top:3px;}
+/* vitals */
+.vitals-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:22px;}
+.vital-card{background:#fff;border:1px solid var(--n5);border-radius:var(--rad);padding:16px;text-align:center;}
+.vt-v{font-family:var(--display);font-size:24px;font-weight:700;color:var(--p);}
+.vt-l{font-size:12px;color:var(--n3);margin-top:3px;}
+.vt-s{font-size:10px;font-weight:700;margin-top:7px;padding:3px 9px;border-radius:20px;display:inline-block;}
+/* filter row */
+.fil-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;}
+.fil-btn{padding:5px 13px;border-radius:20px;border:1.5px solid var(--n5);background:#fff;font-size:12px;font-weight:600;cursor:pointer;color:var(--n3);font-family:var(--font);transition:all .15s;}
+.fil-btn.active,.fil-btn:hover{background:var(--p);color:#fff;border-color:var(--p);}
+/* vendor */
+.vend-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.vend-card{background:#fff;border:1px solid var(--n5);border-radius:var(--rad2);padding:18px;}
+.vend-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px;}
+.vend-av{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;}
+.vend-nm{font-size:14px;font-weight:700;color:var(--n1);}
+.vend-tp{font-size:11px;color:var(--n3);margin-top:2px;}
+.vend-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px;}
+.vend-st{background:var(--n7);border-radius:8px;padding:9px;}
+.vend-sv{font-size:15px;font-weight:700;color:var(--n1);}
+.vend-sl{font-size:10px;color:var(--n4);margin-top:2px;}
+.prog{height:5px;background:var(--n5);border-radius:10px;margin-top:11px;overflow:hidden;}
+.prog-f{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--p),var(--t1));}
+/* inventory */
+.inv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;}
+.inv-card{background:#fff;border:1px solid var(--n5);border-radius:11px;padding:14px;}
+.inv-ic{width:34px;height:34px;border-radius:8px;background:var(--p3);display:flex;align-items:center;justify-content:center;margin-bottom:9px;}
+.inv-ic svg{width:18px;height:18px;color:var(--p);}
+.inv-nm{font-size:13px;font-weight:700;color:var(--n1);}
+.inv-sk{font-size:11px;color:var(--n3);margin-bottom:9px;}
+.inv-ft{display:flex;align-items:center;justify-content:space-between;}
+.sok{color:var(--succ);font-size:12px;font-weight:700;}
+.slow{color:var(--warn);font-size:12px;font-weight:700;}
+.sout{color:var(--danger);font-size:12px;font-weight:700;}
+/* ── BOOKING ── */
+#s5{background:var(--n7);padding-top:66px;}
+.book-wrap{max-width:1060px;margin:0 auto;padding:46px 20px;}
+.book-title{font-family:var(--display);font-size:34px;font-weight:700;margin-bottom:5px;}
+.book-sub{font-size:15px;color:var(--n3);margin-bottom:36px;}
+.book-grid{display:grid;grid-template-columns:3fr 2fr;gap:26px;align-items:start;}
+.book-card{background:#fff;border-radius:var(--rad2);padding:26px;border:1px solid var(--n5);box-shadow:var(--sh1);margin-bottom:18px;}
+.book-card h3{font-size:16px;font-weight:700;margin-bottom:18px;}
+.doc-list{display:flex;flex-direction:column;gap:11px;margin-bottom:22px;}
+.doc-item{display:flex;align-items:center;gap:13px;padding:13px;border:1.5px solid var(--n5);border-radius:11px;cursor:pointer;transition:all .2s;}
+.doc-item:hover,.doc-item.sel{border-color:var(--p);background:var(--p3);}
+.di-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--p1),var(--t1));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0;}
+.di-nm{font-size:13px;font-weight:700;}
+.di-sp{font-size:11px;color:var(--p);font-weight:600;}
+.di-rt{font-size:11px;color:var(--n3);}
+.di-fee{font-size:13px;font-weight:700;}
+.time-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:22px;}
+.t-slot{padding:9px;border:1.5px solid var(--n5);border-radius:9px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;transition:all .2s;color:var(--n2);}
+.t-slot:hover,.t-slot.sel{border-color:var(--p);background:var(--p);color:#fff;}
+.t-slot.una{background:var(--n6);color:var(--n4);cursor:not-allowed;opacity:.6;}
+.book-sum{background:var(--p3);border-radius:11px;padding:16px;margin-bottom:18px;}
+.bs-t{font-size:12px;font-weight:700;color:var(--n2);margin-bottom:11px;}
+.bs-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px;}
+.bs-row span:first-child{color:var(--n3);}
+.bs-row span:last-child{font-weight:600;}
+.btn-book{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--p),var(--p1));color:#fff;font-size:14px;font-weight:700;font-family:var(--font);cursor:pointer;transition:all .2s;}
+.btn-book:hover{transform:translateY(-1px);box-shadow:var(--sh2);}
+/* ── PHARMACY ── */
+#s6{background:var(--n7);padding-top:66px;}
+.shop-wrap{max-width:1200px;margin:0 auto;padding:38px 20px;}
+.shop-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap;gap:14px;}
+.shop-srch{display:flex;align-items:center;gap:9px;background:#fff;border:1.5px solid var(--n5);border-radius:11px;padding:9px 14px;width:320px;}
+.shop-srch input{border:none;background:transparent;font-family:var(--font);font-size:14px;color:var(--n1);outline:none;flex:1;}
+.shop-srch svg{width:17px;height:17px;color:var(--n4);}
+.shop-layout{display:grid;grid-template-columns:210px 1fr;gap:22px;}
+.shop-sb{background:#fff;border-radius:var(--rad2);padding:18px;border:1px solid var(--n5);height:fit-content;position:sticky;top:106px;}
+.shop-sb h4{font-size:12px;font-weight:700;color:var(--n1);margin-bottom:13px;text-transform:uppercase;letter-spacing:.05em;}
+.cat-list{list-style:none;margin-bottom:18px;}
+.cat-it{padding:8px 11px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--n3);margin-bottom:2px;transition:all .15s;display:flex;align-items:center;justify-content:space-between;}
+.cat-it:hover,.cat-it.active{background:var(--p3);color:var(--p);}
+.cat-cn{font-size:10px;font-weight:700;}
+.prod-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.prod-card{background:#fff;border:1px solid var(--n5);border-radius:var(--rad);overflow:hidden;transition:all .2s;}
+.prod-card:hover{transform:translateY(-3px);box-shadow:var(--sh2);}
+.prod-img{height:130px;display:flex;align-items:center;justify-content:center;font-size:38px;background:linear-gradient(135deg,var(--p3),var(--n6));}
+.prod-info{padding:13px;}
+.prod-nm{font-size:13px;font-weight:700;margin-bottom:3px;}
+.prod-desc{font-size:11px;color:var(--n3);margin-bottom:9px;line-height:1.5;}
+.prod-price{display:flex;align-items:center;justify-content:space-between;}
+.price-v{font-family:var(--display);font-size:18px;font-weight:700;color:var(--p);}
+.add-c{padding:6px 14px;border-radius:8px;background:var(--p);color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;font-family:var(--font);}
+.add-c:hover{background:var(--p2);}
+.cart-fab{position:fixed;bottom:28px;right:28px;background:var(--p);color:#fff;border-radius:50px;padding:13px 22px;box-shadow:var(--sh3);font-size:14px;font-weight:700;cursor:pointer;z-index:100;display:flex;align-items:center;gap:9px;border:none;font-family:var(--font);}
+.cart-fab:hover{background:var(--p2);transform:translateY(-2px);}
+.cart-cn{background:var(--a);color:#fff;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+/* ── PROFILE ── */
+#s7{background:var(--n7);padding-top:66px;}
+.prof-wrap{max-width:880px;margin:0 auto;padding:38px 20px;}
+.prof-hero{background:linear-gradient(135deg,var(--p),var(--p1));border-radius:var(--rad3);padding:34px;display:flex;align-items:center;gap:22px;margin-bottom:22px;}
+.prof-av{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.36);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;flex-shrink:0;}
+.prof-inf h2{font-family:var(--display);font-size:24px;font-weight:700;color:#fff;margin-bottom:3px;}
+.prof-inf p{color:rgba(255,255,255,.78);font-size:13px;}
+.prof-bdgs{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap;}
+.prof-bdg{background:rgba(255,255,255,.14);color:#fff;font-size:11px;font-weight:600;padding:3px 11px;border-radius:20px;}
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.prof-sec{background:#fff;border-radius:var(--rad);padding:20px;border:1px solid var(--n5);}
+.ps-title{font-size:14px;font-weight:700;color:var(--n1);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.inf-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--n6);font-size:13px;}
+.inf-row:last-of-type{border-bottom:none;}
+.inf-lb{color:var(--n3);}
+.inf-vl{color:var(--n1);font-weight:600;text-align:right;max-width:60%;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .nav-links,.nav-guest{display:none;}
+  .hbg{display:block;}
+  .hero{grid-template-columns:1fr;padding:40px 5% 50px;gap:36px;}
+  .hero h1{font-size:34px;}
+  .hero-right{order:-1;}
+  .phone{width:240px;height:490px;}
+  .hfloat1,.hfloat2{display:none;}
+  .feat-grid,.testi-grid{grid-template-columns:1fr;}
+  .doc-grid{grid-template-columns:repeat(2,1fr);}
+  .cta-box{flex-direction:column;padding:34px;text-align:center;}
+  .foot-top{grid-template-columns:1fr 1fr;gap:26px;}
+  .login-wrap{grid-template-columns:1fr;}
+  .ll{display:none;}
+  .lr{padding:34px 26px;}
+  .d-sidebar{display:none;}
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .qa-grid{grid-template-columns:repeat(3,1fr);}
+  .rep-grid{grid-template-columns:1fr;}
+  .vitals-row{grid-template-columns:repeat(2,1fr);}
+  .vend-grid,.inv-grid{grid-template-columns:1fr;}
+  .book-grid{grid-template-columns:1fr;}
+  .shop-layout{grid-template-columns:1fr;}
+  .shop-sb{display:none;}
+  .prod-grid{grid-template-columns:repeat(2,1fr);}
+  .prof-grid{grid-template-columns:1fr;}
+}
+@media(max-width:560px){
+  .doc-grid,.prod-grid{grid-template-columns:1fr;}
+  .stats-row,.vitals-row{grid-template-columns:1fr;}
+  .time-grid{grid-template-columns:repeat(2,1fr);}
+  .foot-top{grid-template-columns:1fr;}
+  .hero h1{font-size:28px;}
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:translateY(0);}}
+.fu{animation:fadeUp .45s ease forwards;}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="overlay hidden" id="ov">
+  <div class="spin"></div>
+  <div class="overlay-txt" id="ovTxt">Loading...</div>
+</div>
+<!-- TOAST -->
+<div class="toast" id="toast"><span class="toast-icon" id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<!-- ═══════════════ NAVBAR ═══════════════ -->
+<nav class="navbar">
+  <div class="nav-logo" onclick="go('s1')">
+    <div class="nav-logo-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></div>
+    <span class="nav-brand">Medi<span>Care</span> Pro</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link act" onclick="go('s1')">Home</button>
+    <button class="nav-link" onclick="go('s5')">Appointments</button>
+    <button class="nav-link" onclick="go('s6')">Pharmacy</button>
+    <button class="nav-link" onclick="authGate('s3')">Dashboard</button>
+  </div>
+  <!-- guest buttons -->
+  <div class="nav-guest" id="navGuest">
+    <button class="btn-out" onclick="go('s2')">Sign In</button>
+    <button class="btn-fill" onclick="go('s2')">Get Started</button>
+  </div>
+  <!-- logged-in user -->
+  <div class="nav-user" id="navUser" style="display:none">
+    <div class="nav-av" id="navAv" onclick="go('s7')" title="Profile">?</div>
+    <span class="nav-name" id="navName">User</span>
+    <button class="btn-sm-out" onclick="signOut()">Sign Out</button>
+  </div>
+  <button class="hbg" onclick="document.getElementById('mobMenu').classList.toggle('open')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+</nav>
+<div class="mob-menu" id="mobMenu">
+  <button class="nav-link" onclick="go('s1');closeMM()">Home</button>
+  <button class="nav-link" onclick="go('s5');closeMM()">Appointments</button>
+  <button class="nav-link" onclick="go('s6');closeMM()">Pharmacy</button>
+  <button class="nav-link" onclick="authGate('s3');closeMM()">Dashboard</button>
+  <button class="nav-link" onclick="go('s2');closeMM()">Sign In / Register</button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN 1 — LANDING PAGE
+═══════════════════════════════════════════ -->
+<div id="s1" class="screen active">
+  <section style="background:#fff;">
+    <div class="hero fu">
+      <div>
+        <div class="badge-pill"><div class="pulse"></div>Trusted by 50,000+ Patients</div>
+        <h1>Your Health, <em>Smarter</em> &amp; <span class="g">Simpler</span></h1>
+        <p class="hero-sub">Book appointments, track prescriptions, manage health records — all in one beautifully designed platform built for modern healthcare.</p>
+        <div class="hero-btns">
+          <button class="hbtn pr" onclick="go('s2')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Get Started Free</button>
+          <button class="hbtn se" onclick="go('s5')">Book Appointment</button>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hs-v">50K+</div><div class="hs-l">Patients</div></div>
+          <div><div class="hs-v">1,200</div><div class="hs-l">Doctors</div></div>
+          <div><div class="hs-v">4.9★</div><div class="hs-l">Rating</div></div>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="glow"></div>
+        <div class="phone">
+          <div class="phone-inner">
+            <div class="phone-bar"><span>9:41</span><div style="display:flex;gap:4px"><span style="width:13px;height:6px;border-radius:2px;background:rgba(255,255,255,.7)"></span><span style="width:13px;height:6px;border-radius:2px;background:rgba(255,255,255,.7)"></span></div></div>
+            <div class="phone-body">
+              <div class="ph-hcard">
+                <div class="ph-greet">Good Morning 👋</div>
+                <div class="ph-name">John Doe</div>
+                <div class="ph-stats">
+                  <div class="ph-stat"><div class="v">3</div><div class="l">Appointments</div></div>
+                  <div class="ph-stat"><div class="v">98%</div><div class="l">Health Score</div></div>
+                </div>
+              </div>
+              <div class="ph-label">Upcoming</div>
+              <div class="ph-appt"><div class="ph-dot">RK</div><div><div class="ph-dn">Dr. R. Kumar</div><div class="ph-dt">Today · 10:00 AM</div></div></div>
+              <div class="ph-appt"><div class="ph-dot">SP</div><div><div class="ph-dn">Dr. S. Patel</div><div class="ph-dt">Mar 20 · 2:30 PM</div></div></div>
+              <div class="ph-grid">
+                <div class="ph-gb"><div class="i">📋</div><div class="t">Book</div></div>
+                <div class="ph-gb"><div class="i">💊</div><div class="t">Meds</div></div>
+                <div class="ph-gb"><div class="i">📄</div><div class="t">Reports</div></div>
+                <div class="ph-gb"><div class="i">🚨</div><div class="t">SOS</div></div>
+              </div>
+            </div>
+            <div class="phone-nav">
+              <div class="pn-item a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="t">Home</span></div>
+              <div class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="t">Appts</span></div>
+              <div class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg><span class="t">Shop</span></div>
+              <div class="pn-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="t">Profile</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="hfloat1"><div class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div><div class="ft">Heart Rate</div><div class="fs">72 bpm · Normal ✓</div></div></div>
+        <div class="hfloat2"><div class="hl">Health Score</div><div class="hv">98%</div><div class="hbar"><div class="hfill"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:var(--n7);padding:80px 0;">
+    <div class="sec">
+      <div class="sec-badge">Why MediCare Pro</div>
+      <h2 class="sec-title">Everything you need<br>for better health</h2>
+      <p class="sec-sub">From booking appointments to managing prescriptions — the most complete free healthcare platform.</p>
+      <div class="feat-grid">
+        <div class="feat-card"><div class="feat-ico" style="background:#DBEAFE"><svg viewBox="0 0 24 24" fill="none" stroke="#1A73E8" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><h3>Smart Appointment Booking</h3><p>Book with top doctors in seconds. Real-time slot availability and intelligent scheduling.</p></div>
+        <div class="feat-card"><div class="feat-ico" style="background:#D0F5EC"><svg viewBox="0 0 24 24" fill="none" stroke="#01A07A" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><h3>Digital Health Records</h3><p>All reports, prescriptions, and history securely stored and downloadable anytime.</p></div>
+        <div class="feat-card"><div class="feat-ico" style="background:#FFF0E0"><svg viewBox="0 0 24 24" fill="none" stroke="#F4821F" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></div><h3>Online Pharmacy</h3><p>Order genuine medicines from verified vendors with doorstep delivery.</p></div>
+        <div class="feat-card"><div class="feat-ico" style="background:#F3E8FF"><svg viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><h3>Vitals Monitoring</h3><p>Track BP, heart rate, SpO₂ with beautiful trend charts and health insights.</p></div>
+        <div class="feat-card"><div class="feat-ico" style="background:#FEF9C3"><svg viewBox="0 0 24 24" fill="none" stroke="#CA8A04" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div><h3>Medication Reminders</h3><p>Smart alerts for every dose. Never miss a prescription refill again.</p></div>
+        <div class="feat-card"><div class="feat-ico" style="background:#FCE7F3"><svg viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div><h3>Secure Telemedicine</h3><p>HIPAA-compliant video consultations from home, encrypted end-to-end.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CAROUSEL -->
+  <div class="car-sec">
+    <div class="car-inner">
+      <div class="car-head">
+        <div class="sec-badge">Our Services</div>
+        <h2 class="sec-title">Comprehensive Care at Every Step</h2>
+        <p class="sec-sub">Explore our full range of healthcare services.</p>
+      </div>
+      <div class="car-track-w">
+        <div class="car-track" id="carTrack">
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="sl-title">Primary Care</div><div class="sl-desc">Routine check-ups, health screenings, and preventive consultations with general physicians.</div><span class="sl-tag">Most Popular</span></div>
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div><div class="sl-title">Cardiology</div><div class="sl-desc">Expert heart care from top cardiologists. ECG, echo, and comprehensive cardiac consultations.</div><span class="sl-tag">Specialist</span></div>
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div><div class="sl-title">Dermatology</div><div class="sl-desc">Skin, hair and nail care with certified dermatologists. Acne, eczema and cosmetic advice.</div><span class="sl-tag">Specialist</span></div>
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="sl-title">Mental Health</div><div class="sl-desc">Confidential therapy with licensed psychologists. Online and in-person support sessions.</div><span class="sl-tag">New</span></div>
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div><div class="sl-title">Lab Tests</div><div class="sl-desc">Home sample collection for 500+ tests. Digital reports in under 24 hours from NABL labs.</div><span class="sl-tag">Home Service</span></div>
+          <div class="car-slide"><div class="sl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><div class="sl-title">Orthopaedics</div><div class="sl-desc">Bone, joint and muscle care with top specialists. Physiotherapy and surgery consultation.</div><span class="sl-tag">Specialist</span></div>
+        </div>
+      </div>
+      <div class="car-nav">
+        <button class="car-btn" onclick="carMove(-1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="car-dots" id="carDots"></div>
+        <button class="car-btn" onclick="carMove(1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <section style="background:var(--n7);padding:80px 0;">
+    <div class="sec">
+      <div class="sec-badge">Patient Stories</div>
+      <h2 class="sec-title">Loved by thousands</h2>
+      <div class="testi-grid">
+        <div class="testi-card"><div class="t-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><p class="t-txt">"MediCare Pro changed how I manage my health. Booking appointments is a breeze and my reports are always at my fingertips."</p><div class="t-user"><div class="t-av" style="background:linear-gradient(135deg,#1A73E8,#0B5FBF)">PR</div><div><div class="t-name">Priya Rajan</div><div class="t-role">Patient · Bengaluru</div></div></div></div>
+        <div class="testi-card"><div class="t-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><p class="t-txt">"As a vendor the dashboard gives me real-time inventory insights I never had before. Revenue is up 18% since switching."</p><div class="t-user"><div class="t-av" style="background:linear-gradient(135deg,#F4821F,#C96510)">AK</div><div><div class="t-name">Amit Kumar</div><div class="t-role">Vendor · Mumbai</div></div></div></div>
+        <div class="testi-card"><div class="t-stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><p class="t-txt">"The telemedicine feature saved me multiple trips to the clinic. Secure, intuitive and genuinely makes my life easier."</p><div class="t-user"><div class="t-av" style="background:linear-gradient(135deg,#01A07A,#017A5E)">SM</div><div><div class="t-name">Sunita Mehta</div><div class="t-role">Patient · Delhi</div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#fff;padding:80px 0;">
+    <div class="sec">
+      <div class="sec-badge">Our Specialists</div>
+      <h2 class="sec-title">Meet our top doctors</h2>
+      <div class="doc-grid">
+        <div class="doc-card"><div class="doc-img">👨‍⚕️</div><div style="padding:16px"><div class="doc-nm">Dr. Rajesh Kumar</div><div class="doc-sp">Cardiologist</div><div class="doc-rt"><span style="color:#F59E0B">★ 4.9</span> · 12 yrs</div><button class="doc-book" onclick="go('s5')">Book Appointment</button></div></div>
+        <div class="doc-card"><div class="doc-img">👩‍⚕️</div><div style="padding:16px"><div class="doc-nm">Dr. Sneha Patel</div><div class="doc-sp">General Physician</div><div class="doc-rt"><span style="color:#F59E0B">★ 4.8</span> · 8 yrs</div><button class="doc-book" onclick="go('s5')">Book Appointment</button></div></div>
+        <div class="doc-card"><div class="doc-img">👨‍⚕️</div><div style="padding:16px"><div class="doc-nm">Dr. Mohan Aisha</div><div class="doc-sp">Dermatologist</div><div class="doc-rt"><span style="color:#F59E0B">★ 4.9</span> · 10 yrs</div><button class="doc-book" onclick="go('s5')">Book Appointment</button></div></div>
+        <div class="doc-card"><div class="doc-img">👩‍⚕️</div><div style="padding:16px"><div class="doc-nm">Dr. Tanveer Singh</div><div class="doc-sp">Orthopaedic</div><div class="doc-rt"><span style="color:#F59E0B">★ 4.7</span> · 15 yrs</div><button class="doc-book" onclick="go('s5')">Book Appointment</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta-wrap">
+    <div class="cta-box">
+      <div><h2>Ready to take control<br>of your health?</h2><p>Join 50,000+ patients who trust MediCare Pro for smarter healthcare.</p></div>
+      <div class="cta-btns"><button class="btn-w" onclick="go('s2')">Get Started Free</button><button class="btn-ow" onclick="go('s6')">Explore Pharmacy</button></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="foot-inner">
+      <div class="foot-top">
+        <div><div class="foot-logo"><div class="foot-logo-ic"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></div><span class="foot-brand">MediCare Pro</span></div><p class="foot-desc">Your complete healthcare companion. Free &amp; secure. Hosted on Netlify.</p><div class="foot-soc"><a class="foot-sc" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></a><a class="foot-sc" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z"/></svg></a><a class="foot-sc" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/></svg></a></div></div>
+        <div class="foot-col"><h4>Services</h4><ul><li><a href="#" onclick="go('s5')">Appointments</a></li><li><a href="#" onclick="go('s6')">Pharmacy</a></li><li><a href="#">Lab Tests</a></li><li><a href="#">Telemedicine</a></li></ul></div>
+        <div class="foot-col"><h4>Company</h4><ul><li><a href="#">About</a></li><li><a href="#">Careers</a></li><li><a href="#">Blog</a></li><li><a href="#">Contact</a></li></ul></div>
+        <div class="foot-col"><h4>Support</h4><ul><li><a href="#">Help Center</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">HIPAA</a></li></ul></div>
+      </div>
+      <div class="foot-bot"><div class="foot-copy">© 2024 MediCare Pro · Free hosting on Netlify · Auth by Supabase</div></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN 2 — LOGIN / SIGNUP
+═══════════════════════════════════════════ -->
+<div id="s2" class="screen">
+  <div class="login-wrap">
+    <div class="ll">
+      <div>
+        <h2>Smarter Healthcare Starts Here</h2>
+        <p class="ll-sub">Join thousands on the most trusted medical platform in India.</p>
+        <ul class="ll-feats">
+          <li><div class="ll-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Instant appointment booking</li>
+          <li><div class="ll-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Secure digital health records</li>
+          <li><div class="ll-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Online pharmacy delivery</li>
+          <li><div class="ll-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>HIPAA-compliant &amp; encrypted</li>
+          <li><div class="ll-chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Sign in with Google — one click</li>
+        </ul>
+      </div>
+      <div class="ll-trust">
+        <div class="ll-stat"><div class="v">50K+</div><div class="l">Patients</div></div>
+        <div class="ll-stat"><div class="v">1,200</div><div class="l">Doctors</div></div>
+        <div class="ll-stat"><div class="v">4.9★</div><div class="l">Rating</div></div>
+      </div>
+    </div>
+    <div class="lr">
+      <h3 id="authTitle">Welcome Back</h3>
+      <p class="lr-sub" id="authSub">Sign in to your MediCare Pro account</p>
+
+      <!-- REAL GOOGLE LOGIN BUTTON -->
+      <button class="google-btn" onclick="signInGoogle()">
+        <svg class="g-ico" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div class="divider"><div class="div-line"></div><span class="div-txt">or use email</span><div class="div-line"></div></div>
+
+      <!-- ROLE SELECTOR -->
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="setRole('user',this)">Patient / User</button>
+        <button class="role-tab" onclick="setRole('vendor',this)">Vendor / Provider</button>
+      </div>
+
+      <!-- ERROR MESSAGE -->
+      <div class="form-err" id="authErr"></div>
+
+      <div class="form-g"><label>Email Address</label><input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email"></div>
+      <div class="form-g"><label>Password</label><input type="password" id="authPass" placeholder="Min. 6 characters" autocomplete="current-password" onkeydown="if(event.key==='Enter')signInEmail()"></div>
+      <div class="forgot"><a onclick="resetPassword()">Forgot password?</a></div>
+
+      <button class="btn-login" id="loginBtn" onclick="signInEmail()">Sign In</button>
+      <div class="login-sw" id="switchTxt">Don't have an account? <a onclick="toggleAuthMode()">Sign up free</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN 3 — USER DASHBOARD
+═══════════════════════════════════════════ -->
+<div id="s3" class="screen">
+  <aside class="d-sidebar">
+    <div class="ds-logo"><div class="br">MediCare Pro</div><div class="rl">Patient Portal</div></div>
+    <nav class="ds-nav">
+      <div class="ds-sec">Overview</div>
+      <div class="ds-item active" onclick="sp('u','uDash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+      <div class="ds-item" onclick="sp('u','uAppts',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Appointments<span class="ds-badge">3</span></div>
+      <div class="ds-item" onclick="sp('u','uReports',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>Medical Reports</div>
+      <div class="ds-item" onclick="sp('u','uRx',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>Prescriptions</div>
+      <div class="ds-sec">Health</div>
+      <div class="ds-item" onclick="sp('u','uVitals',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Vitals &amp; Health</div>
+      <div class="ds-item" onclick="sp('u','uOrders',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>My Orders</div>
+      <div class="ds-item" onclick="sp('u','uNotifs',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Notifications<span class="ds-badge">5</span></div>
+      <div class="ds-item" onclick="go('s7')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My Profile</div>
+    </nav>
+    <div class="ds-user"><div class="ds-uc">
+      <div class="ds-av" id="sideAv">?</div>
+      <div class="ds-ui"><span id="sideName">User</span><small id="sideEmail">–</small></div>
+      <button class="ds-lo" onclick="signOut()" title="Sign out"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+    </div></div>
+  </aside>
+  <div class="d-main">
+    <div class="d-topbar">
+      <div class="d-title" id="uTitle">Dashboard <small>Patient Overview</small></div>
+      <div class="srch-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input placeholder="Search..."></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><div class="notif-dot"></div></div>
+      <button class="dl-btn" onclick="dlFile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+    </div>
+    <div class="d-content">
+      <!-- Dashboard -->
+      <div id="uDash" class="panel active">
+        <div class="stats-row">
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><span class="sc-tr up">+2</span></div><div class="sc-v">8</div><div class="sc-l">Appointments</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><span class="sc-tr up">New</span></div><div class="sc-v">12</div><div class="sc-l">Reports</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div><span class="sc-tr up">Active</span></div><div class="sc-v">4</div><div class="sc-l">Prescriptions</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><span class="sc-tr up">Good</span></div><div class="sc-v">98%</div><div class="sc-l">Health Score</div></div>
+        </div>
+        <div class="qa-grid">
+          <div class="qa-btn" onclick="go('s5')"><div class="qa-ic" style="background:#DBEAFE"><svg viewBox="0 0 24 24" fill="none" stroke="#1A73E8" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><span class="qa-lbl">Book Appt</span></div>
+          <div class="qa-btn" onclick="sp('u','uReports',null)"><div class="qa-ic" style="background:#D0F5EC"><svg viewBox="0 0 24 24" fill="none" stroke="#01A07A" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><span class="qa-lbl">Reports</span></div>
+          <div class="qa-btn" onclick="go('s6')"><div class="qa-ic" style="background:#FFF0E0"><svg viewBox="0 0 24 24" fill="none" stroke="#F4821F" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></div><span class="qa-lbl">Pharmacy</span></div>
+          <div class="qa-btn"><div class="qa-ic" style="background:#FEE2E2"><svg viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><span class="qa-lbl">SOS</span></div>
+          <div class="qa-btn" onclick="go('s7')"><div class="qa-ic" style="background:#EDE9FE"><svg viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><span class="qa-lbl">Profile</span></div>
+        </div>
+        <div class="charts-row">
+          <div class="card"><div class="card-h"><div><div class="card-title">Health Activity</div><div class="card-sub">Monthly overview</div></div></div><div class="mini-bars"><div class="bar-col"><div class="bar p" style="height:60%"></div><div class="bar-lb">Jan</div></div><div class="bar-col"><div class="bar p" style="height:80%"></div><div class="bar-lb">Feb</div></div><div class="bar-col"><div class="bar s" style="height:40%"></div><div class="bar-lb">Mar</div></div><div class="bar-col"><div class="bar p" style="height:90%"></div><div class="bar-lb">Apr</div></div><div class="bar-col"><div class="bar s" style="height:55%"></div><div class="bar-lb">May</div></div><div class="bar-col"><div class="bar p" style="height:70%"></div><div class="bar-lb">Jun</div></div><div class="bar-col"><div class="bar s" style="height:45%"></div><div class="bar-lb">Jul</div></div><div class="bar-col"><div class="bar p" style="height:85%"></div><div class="bar-lb">Aug</div></div></div></div>
+          <div class="card"><div class="card-h"><div class="card-title">Reports</div></div><div class="donut-w"><svg class="donut-s" viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="none" stroke="#E8F1FF" stroke-width="16"/><circle cx="60" cy="60" r="42" fill="none" stroke="#0B5FBF" stroke-width="16" stroke-dasharray="92 176" stroke-dashoffset="0" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#01A07A" stroke-width="16" stroke-dasharray="56 176" stroke-dashoffset="-92" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#F4821F" stroke-width="16" stroke-dasharray="28 176" stroke-dashoffset="-148" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#0D1B35">12</text></svg><div style="width:100%"><div class="lg-item"><div class="lg-dot" style="background:#0B5FBF"></div>Blood Tests</div><div class="lg-item"><div class="lg-dot" style="background:#01A07A"></div>Imaging</div><div class="lg-item"><div class="lg-dot" style="background:#F4821F"></div>Other</div></div></div></div>
+        </div>
+        <div class="card"><div class="card-h"><div class="card-title">Upcoming Appointments</div><button class="btn-s p" onclick="go('s5')">Book New</button></div>
+          <table class="tbl"><thead><tr><th>Doctor</th><th>Specialty</th><th>Date &amp; Time</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><span class="av-s">RK</span>Dr. R. Kumar</td><td>Cardiologist</td><td>Mar 18, 10:00 AM</td><td><span class="badge su">Confirmed</span></td><td><button class="btn-s">Reschedule</button></td></tr>
+            <tr><td><span class="av-s">SP</span>Dr. S. Patel</td><td>General</td><td>Mar 20, 2:30 PM</td><td><span class="badge wa">Pending</span></td><td><button class="btn-s">View</button></td></tr>
+            <tr><td><span class="av-s">MA</span>Dr. M. Aisha</td><td>Dermatology</td><td>Mar 25, 11:00 AM</td><td><span class="badge te">Scheduled</span></td><td><button class="btn-s">Cancel</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <!-- Appointments -->
+      <div id="uAppts" class="panel"><div class="card"><div class="card-h"><div class="card-title">My Appointments</div><button class="btn-s p" onclick="go('s5')">+ Book New</button></div><div class="fil-row"><button class="fil-btn active">All</button><button class="fil-btn">Upcoming</button><button class="fil-btn">Completed</button></div><div class="appt-list"><div class="appt-item"><div class="appt-t"><div class="ti">10:00</div><div class="am">AM · Mar 18</div></div><div class="appt-dv"></div><div class="appt-inf"><div class="appt-nm">Dr. R. Kumar — Cardiology</div><div class="appt-dt">Apollo Hospital · Consultation</div></div><span class="badge su">Confirmed</span><button class="btn-s p">Join</button></div><div class="appt-item"><div class="appt-t"><div class="ti">2:30</div><div class="am">PM · Mar 20</div></div><div class="appt-dv"></div><div class="appt-inf"><div class="appt-nm">Dr. S. Patel — General</div><div class="appt-dt">City Clinic · Follow-up</div></div><span class="badge wa">Pending</span><button class="btn-s">Details</button></div><div class="appt-item"><div class="appt-t"><div class="ti">11:00</div><div class="am">AM · Mar 25</div></div><div class="appt-dv"></div><div class="appt-inf"><div class="appt-nm">Dr. M. Aisha — Dermatology</div><div class="appt-dt">Skin Care Center · New Patient</div></div><span class="badge te">Scheduled</span><button class="btn-s">Details</button></div></div></div></div>
+      <!-- Reports -->
+      <div id="uReports" class="panel"><div class="card"><div class="card-h"><div><div class="card-title">Medical Reports</div><div class="card-sub">Download your records</div></div><button class="dl-btn" onclick="dlFile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download All</button></div><div class="rep-grid"><div class="rep-card"><div class="fi-ic pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div style="flex:1"><div class="fi-nm">Blood Test — Feb 2024</div><div class="fi-mt">PDF · 1.2 MB · Feb 10</div></div><button class="dl-btn" onclick="dlFile()" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div><div class="rep-card"><div class="fi-ic pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div style="flex:1"><div class="fi-nm">ECG Report</div><div class="fi-mt">PDF · 0.8 MB · Jan 28</div></div><button class="dl-btn" onclick="dlFile()" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div><div class="rep-card"><div class="fi-ic xls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg></div><div style="flex:1"><div class="fi-nm">Health Summary 2023</div><div class="fi-mt">Excel · 2.1 MB · Dec 31</div></div><button class="dl-btn" onclick="dlFile()" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div><div class="rep-card"><div class="fi-ic pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14,2 14,8 20,8"/></svg></div><div style="flex:1"><div class="fi-nm">X-Ray Chest</div><div class="fi-mt">PDF · 3.5 MB · Jan 15</div></div><button class="dl-btn" onclick="dlFile()" style="padding:7px 10px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button></div></div></div></div>
+      <!-- Prescriptions -->
+      <div id="uRx" class="panel"><div class="card"><div class="card-h"><div class="card-title">Prescriptions</div><button class="btn-s p" onclick="go('s6')">Order Refill</button></div><table class="tbl"><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Doctor</th><th>Status</th></tr></thead><tbody><tr><td><b>Metformin 500mg</b></td><td>1 tablet</td><td>Twice daily</td><td>Dr. R. Kumar</td><td><span class="badge su">Active</span></td></tr><tr><td><b>Lisinopril 10mg</b></td><td>1 tablet</td><td>Once daily</td><td>Dr. S. Patel</td><td><span class="badge su">Active</span></td></tr><tr><td><b>Cetirizine 10mg</b></td><td>1 tablet</td><td>As needed</td><td>Dr. M. Aisha</td><td><span class="badge wa">Refill Soon</span></td></tr><tr><td><b>Vitamin D3</b></td><td>1 capsule</td><td>Weekly</td><td>Dr. T. Singh</td><td><span class="badge su">Active</span></td></tr></tbody></table></div></div>
+      <!-- Vitals -->
+      <div id="uVitals" class="panel">
+        <div class="vitals-row"><div class="vital-card"><div class="vt-v">72</div><div class="vt-l">Heart Rate (bpm)</div><div class="vt-s" style="background:#F0FDF4;color:#22C55E">Normal</div></div><div class="vital-card"><div class="vt-v">120/80</div><div class="vt-l">Blood Pressure</div><div class="vt-s" style="background:#F0FDF4;color:#22C55E">Good</div></div><div class="vital-card"><div class="vt-v">98.4°F</div><div class="vt-l">Temperature</div><div class="vt-s" style="background:#F0FDF4;color:#22C55E">Normal</div></div><div class="vital-card"><div class="vt-v">99%</div><div class="vt-l">SpO₂ Level</div><div class="vt-s" style="background:#F0FDF4;color:#22C55E">Optimal</div></div></div>
+        <div class="card"><div class="card-h"><div class="card-title">Weekly Vitals</div></div><div class="mini-bars"><div class="bar-col"><div class="bar p" style="height:72%"></div><div class="bar-lb">Mon</div></div><div class="bar-col"><div class="bar s" style="height:68%"></div><div class="bar-lb">Tue</div></div><div class="bar-col"><div class="bar p" style="height:75%"></div><div class="bar-lb">Wed</div></div><div class="bar-col"><div class="bar p" style="height:70%"></div><div class="bar-lb">Thu</div></div><div class="bar-col"><div class="bar s" style="height:65%"></div><div class="bar-lb">Fri</div></div><div class="bar-col"><div class="bar p" style="height:80%"></div><div class="bar-lb">Sat</div></div><div class="bar-col"><div class="bar s" style="height:72%"></div><div class="bar-lb">Sun</div></div></div></div>
+      </div>
+      <!-- Orders -->
+      <div id="uOrders" class="panel"><div class="card"><div class="card-h"><div class="card-title">Medicine Orders</div><button class="btn-s p" onclick="go('s6')">+ Order</button></div><table class="tbl"><thead><tr><th>Order ID</th><th>Items</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead><tbody><tr><td>#ORD-8821</td><td>Metformin, Vitamin D3</td><td>₹340</td><td>Mar 14</td><td><span class="badge in">Out for Delivery</span></td></tr><tr><td>#ORD-8790</td><td>Lisinopril 10mg</td><td>₹180</td><td>Mar 8</td><td><span class="badge su">Delivered</span></td></tr></tbody></table></div></div>
+      <!-- Notifications -->
+      <div id="uNotifs" class="panel"><div class="card"><div class="card-h"><div class="card-title">Notifications</div><button class="btn-s">Mark all read</button></div><div class="notif-list"><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">Your appointment with Dr. R. Kumar is confirmed for March 18.</div><div class="n-tm">2 hours ago</div></div></div><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">Blood test results are now available. Download from Medical Reports.</div><div class="n-tm">5 hours ago</div></div></div><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">Cetirizine 10mg refill reminder — running low.</div><div class="n-tm">1 day ago</div></div></div><div class="notif-item"><div class="nd r"></div><div><div class="n-txt">Health insurance renewal due April 1, 2024.</div><div class="n-tm">2 days ago</div></div></div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SCREEN 4 — VENDOR DASHBOARD
+═══════════════════════════════════════════ -->
+<div id="s4" class="screen">
+  <aside class="d-sidebar">
+    <div class="ds-logo"><div class="br">MediCare Pro</div><div class="rl">Vendor Portal</div></div>
+    <nav class="ds-nav">
+      <div class="ds-sec">Overview</div>
+      <div class="ds-item active" onclick="sp('v','vDash',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard</div>
+      <div class="ds-item" onclick="sp('v','vOrders',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>Orders<span class="ds-badge">12</span></div>
+      <div class="ds-item" onclick="sp('v','vInv',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>Inventory</div>
+      <div class="ds-item" onclick="sp('v','vClients',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/></svg>Clients</div>
+      <div class="ds-item" onclick="sp('v','vAnalytics',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Analytics</div>
+      <div class="ds-item" onclick="sp('v','vAlerts',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Alerts<span class="ds-badge">3</span></div>
+    </nav>
+    <div class="ds-user"><div class="ds-uc">
+      <div class="ds-av" id="vSideAv" style="background:linear-gradient(135deg,#F4821F,#C96510)">HP</div>
+      <div class="ds-ui"><span id="vSideName">HealthPharma</span><small>Vendor</small></div>
+      <button class="ds-lo" onclick="signOut()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button>
+    </div></div>
+  </aside>
+  <div class="d-main">
+    <div class="d-topbar">
+      <div class="d-title" id="vTitle">Vendor Dashboard <small>HealthPharma Ltd</small></div>
+      <div class="srch-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input placeholder="Search..."></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><div class="notif-dot"></div></div>
+      <button class="dl-btn" onclick="dlFile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button>
+    </div>
+    <div class="d-content">
+      <div id="vDash" class="panel active">
+        <div class="stats-row">
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><span class="sc-tr up">+18%</span></div><div class="sc-v">₹4.2L</div><div class="sc-l">Monthly Revenue</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg></div><span class="sc-tr up">+12</span></div><div class="sc-v">348</div><div class="sc-l">Total Orders</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div><span class="sc-tr dn">Alert</span></div><div class="sc-v">1,240</div><div class="sc-l">In Stock</div></div>
+          <div class="stat-card"><div class="sc-hd"><div class="sc-ic c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span class="sc-tr up">+5</span></div><div class="sc-v">86</div><div class="sc-l">Active Clients</div></div>
+        </div>
+        <div class="charts-row">
+          <div class="card"><div class="card-h"><div><div class="card-title">Revenue Overview</div></div><span class="badge su">+18%</span></div><div class="mini-bars"><div class="bar-col"><div class="bar s" style="height:55%"></div><div class="bar-lb">Oct</div></div><div class="bar-col"><div class="bar p" style="height:70%"></div><div class="bar-lb">Nov</div></div><div class="bar-col"><div class="bar p" style="height:65%"></div><div class="bar-lb">Dec</div></div><div class="bar-col"><div class="bar s" style="height:50%"></div><div class="bar-lb">Jan</div></div><div class="bar-col"><div class="bar p" style="height:85%"></div><div class="bar-lb">Feb</div></div><div class="bar-col"><div class="bar p" style="height:100%"></div><div class="bar-lb">Mar</div></div></div></div>
+          <div class="card"><div class="card-h"><div class="card-title">Order Status</div></div><div class="donut-w"><svg class="donut-s" viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="none" stroke="#E8F1FF" stroke-width="16"/><circle cx="60" cy="60" r="42" fill="none" stroke="#22C55E" stroke-width="16" stroke-dasharray="102 176" stroke-dashoffset="0" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#1A73E8" stroke-width="16" stroke-dasharray="46 176" stroke-dashoffset="-102" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="42" fill="none" stroke="#F59E0B" stroke-width="16" stroke-dasharray="28 176" stroke-dashoffset="-148" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#0D1B35">348</text></svg><div style="width:100%"><div class="lg-item"><div class="lg-dot" style="background:#22C55E"></div>Delivered (220)</div><div class="lg-item"><div class="lg-dot" style="background:#1A73E8"></div>Processing (90)</div><div class="lg-item"><div class="lg-dot" style="background:#F59E0B"></div>Pending (38)</div></div></div></div>
+        </div>
+        <div class="card"><div class="card-h"><div class="card-title">Top Clients</div></div><table class="tbl"><thead><tr><th>Client</th><th>Type</th><th>Orders</th><th>Revenue</th><th>Status</th></tr></thead><tbody><tr><td><span class="av-s">AH</span>Apollo Hospitals</td><td>Hospital</td><td>124</td><td>₹1,82,400</td><td><span class="badge su">Active</span></td></tr><tr><td><span class="av-s">CM</span>City Medicals</td><td>Pharmacy</td><td>89</td><td>₹98,200</td><td><span class="badge su">Active</span></td></tr><tr><td><span class="av-s">GC</span>Global Clinic</td><td>Clinic</td><td>56</td><td>₹67,800</td><td><span class="badge wa">Review</span></td></tr></tbody></table></div>
+      </div>
+      <div id="vOrders" class="panel"><div class="card"><div class="card-h"><div class="card-title">Order Management</div><button class="dl-btn" onclick="dlFile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export</button></div><div class="fil-row"><button class="fil-btn active">All</button><button class="fil-btn">Pending</button><button class="fil-btn">Processing</button><button class="fil-btn">Delivered</button></div><table class="tbl"><thead><tr><th>Order ID</th><th>Client</th><th>Products</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td>#PO-4421</td><td>Apollo Hospitals</td><td>Paracetamol, Saline</td><td>₹12,400</td><td><span class="badge in">Processing</span></td><td><button class="btn-s t">Dispatch</button></td></tr><tr><td>#PO-4420</td><td>City Medicals</td><td>Amoxicillin 500mg</td><td>₹8,200</td><td><span class="badge su">Delivered</span></td><td><button class="btn-s">Invoice</button></td></tr><tr><td>#PO-4419</td><td>Global Clinic</td><td>Insulin, Syringes</td><td>₹15,600</td><td><span class="badge wa">Pending</span></td><td><button class="btn-s">Review</button></td></tr></tbody></table></div></div>
+      <div id="vInv" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div style="font-size:16px;font-weight:700;color:var(--n1)">Inventory</div><button class="btn-s p">+ Add Product</button></div><div class="inv-grid"><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg></div><div class="inv-nm">Paracetamol 500mg</div><div class="inv-sk">SKU: MED-001</div><div class="inv-ft"><span class="sok">2,400 units</span><span class="badge su">In Stock</span></div><div class="prog"><div class="prog-f" style="width:80%"></div></div></div><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="inv-nm">Amoxicillin 500mg</div><div class="inv-sk">SKU: MED-002</div><div class="inv-ft"><span class="slow">180 units</span><span class="badge wa">Low Stock</span></div><div class="prog"><div class="prog-f" style="width:18%"></div></div></div><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div><div class="inv-nm">Insulin (Rapid)</div><div class="inv-sk">SKU: MED-003</div><div class="inv-ft"><span class="sok">650 units</span><span class="badge su">In Stock</span></div><div class="prog"><div class="prog-f" style="width:65%"></div></div></div><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></div><div class="inv-nm">Saline Solution 5L</div><div class="inv-sk">SKU: MED-004</div><div class="inv-ft"><span class="sout">0 units</span><span class="badge da">Out of Stock</span></div><div class="prog"><div class="prog-f" style="width:0%"></div></div></div><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/></svg></div><div class="inv-nm">Nitrile Gloves (M)</div><div class="inv-sk">SKU: PPE-001</div><div class="inv-ft"><span class="sok">1,200 boxes</span><span class="badge su">In Stock</span></div><div class="prog"><div class="prog-f" style="width:90%"></div></div></div><div class="inv-card"><div class="inv-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4v3M17 4v3M5 8h14a1 1 0 011 1v5a7 7 0 01-14 0V9a1 1 0 011-1z"/></svg></div><div class="inv-nm">Vitamin D3</div><div class="inv-sk">SKU: SUP-001</div><div class="inv-ft"><span class="slow">95 units</span><span class="badge wa">Low Stock</span></div><div class="prog"><div class="prog-f" style="width:12%"></div></div></div></div></div>
+      <div id="vClients" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div style="font-size:16px;font-weight:700;color:var(--n1)">Clients</div><button class="btn-s p">+ Add Client</button></div><div class="vend-grid"><div class="vend-card"><div class="vend-hd"><div><div class="vend-av" style="background:linear-gradient(135deg,#1A73E8,#0B5FBF)">AH</div></div><span class="badge su">Active</span></div><div class="vend-nm">Apollo Hospitals</div><div class="vend-tp">Hospital · Bengaluru</div><div class="vend-stats"><div class="vend-st"><div class="vend-sv">124</div><div class="vend-sl">Orders</div></div><div class="vend-st"><div class="vend-sv">₹1.8L</div><div class="vend-sl">Revenue</div></div></div><div class="prog"><div class="prog-f" style="width:92%"></div></div></div><div class="vend-card"><div class="vend-hd"><div><div class="vend-av" style="background:linear-gradient(135deg,#22C55E,#16A34A)">CM</div></div><span class="badge su">Active</span></div><div class="vend-nm">City Medicals</div><div class="vend-tp">Pharmacy · Mumbai</div><div class="vend-stats"><div class="vend-st"><div class="vend-sv">89</div><div class="vend-sl">Orders</div></div><div class="vend-st"><div class="vend-sv">₹98K</div><div class="vend-sl">Revenue</div></div></div><div class="prog"><div class="prog-f" style="width:68%"></div></div></div><div class="vend-card"><div class="vend-hd"><div><div class="vend-av" style="background:linear-gradient(135deg,#F59E0B,#D97706)">GC</div></div><span class="badge wa">Review</span></div><div class="vend-nm">Global Clinic</div><div class="vend-tp">Clinic · Delhi</div><div class="vend-stats"><div class="vend-st"><div class="vend-sv">56</div><div class="vend-sl">Orders</div></div><div class="vend-st"><div class="vend-sv">₹68K</div><div class="vend-sl">Revenue</div></div></div><div class="prog"><div class="prog-f" style="width:44%"></div></div></div></div></div>
+      <div id="vAnalytics" class="panel">
+        <div class="stats-row"><div class="stat-card"><div class="sc-hd"><div class="sc-ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><span class="sc-tr up">+18%</span></div><div class="sc-v">₹4.2L</div><div class="sc-l">This Month</div></div><div class="stat-card"><div class="sc-hd"><div class="sc-ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg></div><span class="sc-tr up">+8%</span></div><div class="sc-v">63%</div><div class="sc-l">Gross Margin</div></div><div class="stat-card"><div class="sc-hd"><div class="sc-ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div><span class="sc-tr up">+5</span></div><div class="sc-v">86</div><div class="sc-l">Clients</div></div><div class="stat-card"><div class="sc-hd"><div class="sc-ic c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><span class="sc-tr up">4.8★</span></div><div class="sc-v">98%</div><div class="sc-l">Fulfillment</div></div></div>
+        <div class="card"><div class="card-h"><div class="card-title">Revenue Trend</div><button class="dl-btn" onclick="dlFile()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button></div><div class="mini-bars" style="height:120px"><div class="bar-col"><div class="bar s" style="height:55%"></div><div class="bar-lb">Oct</div></div><div class="bar-col"><div class="bar p" style="height:70%"></div><div class="bar-lb">Nov</div></div><div class="bar-col"><div class="bar p" style="height:65%"></div><div class="bar-lb">Dec</div></div><div class="bar-col"><div class="bar s" style="height:50%"></div><div class="bar-lb">Jan</div></div><div class="bar-col"><div class="bar p" style="height:85%"></div><div class="bar-lb">Feb</div></div><div class="bar-col"><div class="bar p" style="height:100%"></div><div class="bar-lb">Mar</div></div></div></div>
+      </div>
+      <div id="vAlerts" class="panel"><div class="card"><div class="card-h"><div class="card-title">Vendor Alerts</div><button class="btn-s">Mark all read</button></div><div class="notif-list"><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">Low stock: Amoxicillin 500mg — 180 units remaining. Reorder recommended.</div><div class="n-tm">1 hour ago</div></div></div><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">New order #PO-4421 from Apollo Hospitals — ₹12,400.</div><div class="n-tm">3 hours ago</div></div></div><div class="notif-item unread"><div class="nd u"></div><div><div class="n-txt">Saline Solution 5L out of stock. 3 orders affected.</div><div class="n-tm">6 hours ago</div></div></div></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 5: BOOKING ═══════════════ -->
+<div id="s5" class="screen">
+  <div class="book-wrap">
+    <h1 class="book-title">Book an Appointment</h1>
+    <p class="book-sub">Choose a doctor, pick a time, confirm — in under 2 minutes.</p>
+    <div class="book-grid">
+      <div>
+        <div class="book-card">
+          <h3>Select Doctor</h3>
+          <div class="doc-list">
+            <div class="doc-item sel" onclick="selDoc(this,'Dr. Rajesh Kumar','Cardiology','₹800')"><div class="di-av">RK</div><div style="flex:1"><div class="di-nm">Dr. Rajesh Kumar</div><div class="di-sp">Cardiologist · 12 yrs exp</div><div class="di-rt">★ 4.9 · Apollo Hospital</div></div><div class="di-fee">₹800</div></div>
+            <div class="doc-item" onclick="selDoc(this,'Dr. Sneha Patel','General Physician','₹400')"><div class="di-av">SP</div><div style="flex:1"><div class="di-nm">Dr. Sneha Patel</div><div class="di-sp">General Physician · 8 yrs</div><div class="di-rt">★ 4.8 · City Clinic</div></div><div class="di-fee">₹400</div></div>
+            <div class="doc-item" onclick="selDoc(this,'Dr. Mohan Aisha','Dermatologist','₹600')"><div class="di-av">MA</div><div style="flex:1"><div class="di-nm">Dr. Mohan Aisha</div><div class="di-sp">Dermatologist · 10 yrs</div><div class="di-rt">★ 4.9 · Skin Care Center</div></div><div class="di-fee">₹600</div></div>
+          </div>
+        </div>
+        <div class="book-card">
+          <h3>Select Time Slot — March 18, 2024</h3>
+          <div class="time-grid">
+            <div class="t-slot una">9:00 AM</div><div class="t-slot sel" onclick="selTime(this)">10:00 AM</div><div class="t-slot" onclick="selTime(this)">11:00 AM</div>
+            <div class="t-slot" onclick="selTime(this)">12:00 PM</div><div class="t-slot una">1:00 PM</div><div class="t-slot" onclick="selTime(this)">2:00 PM</div>
+            <div class="t-slot" onclick="selTime(this)">3:00 PM</div><div class="t-slot" onclick="selTime(this)">4:00 PM</div><div class="t-slot una">5:00 PM</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="book-card" style="position:sticky;top:106px">
+          <h3>Appointment Summary</h3>
+          <div class="book-sum">
+            <div class="bs-t">Booking Details</div>
+            <div class="bs-row"><span>Doctor</span><span id="sumDoc">Dr. Rajesh Kumar</span></div>
+            <div class="bs-row"><span>Specialty</span><span id="sumSpec">Cardiology</span></div>
+            <div class="bs-row"><span>Date</span><span>March 18, 2024</span></div>
+            <div class="bs-row"><span>Time</span><span id="sumTime">10:00 AM</span></div>
+            <div class="bs-row" style="border-top:1px solid var(--n5);padding-top:8px;margin-top:4px"><span><b>Fee</b></span><span id="sumFee"><b>₹800</b></span></div>
+          </div>
+          <div class="form-g"><label>Patient Name</label><input id="bookName" type="text" placeholder="Full name"></div>
+          <div class="form-g"><label>Mobile</label><input id="bookPhone" type="tel" placeholder="+91 XXXXX XXXXX"></div>
+          <div class="form-g"><label>Visit Type</label><select style="width:100%;padding:11px 13px;border:1.5px solid var(--n5);border-radius:10px;font-size:14px;font-family:var(--font);color:var(--n1);background:var(--n6);outline:none;"><option>In-person Consultation</option><option>Video Consultation</option></select></div>
+          <button class="btn-book" onclick="bookAppt()">Confirm Appointment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 6: PHARMACY ═══════════════ -->
+<div id="s6" class="screen">
+  <div class="shop-wrap">
+    <div class="shop-hd">
+      <div><h2 style="font-family:var(--display);font-size:28px;font-weight:700;color:var(--n1)">Online Pharmacy</h2><p style="color:var(--n3);font-size:13px;margin-top:3px">Genuine medicines · Fast doorstep delivery</p></div>
+      <div class="shop-srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input placeholder="Search medicines..."></div>
+    </div>
+    <div class="shop-layout">
+      <aside class="shop-sb">
+        <h4>Categories</h4>
+        <ul class="cat-list">
+          <li class="cat-it active">All<span class="cat-cn">48</span></li>
+          <li class="cat-it">Antibiotics<span class="cat-cn">12</span></li>
+          <li class="cat-it">Vitamins<span class="cat-cn">9</span></li>
+          <li class="cat-it">Diabetes<span class="cat-cn">8</span></li>
+          <li class="cat-it">Cardiac<span class="cat-cn">7</span></li>
+          <li class="cat-it">Pain Relief<span class="cat-cn">6</span></li>
+        </ul>
+        <h4>Price</h4>
+        <input type="range" min="0" max="2000" value="2000" style="width:100%;margin-bottom:6px">
+        <div style="font-size:12px;color:var(--n3)">₹0 — ₹2,000</div>
+      </aside>
+      <div>
+        <div class="fil-row"><button class="fil-btn active">All</button><button class="fil-btn">OTC</button><button class="fil-btn">Prescription</button><button class="fil-btn">Generics</button></div>
+        <div class="prod-grid">
+          <div class="prod-card"><div class="prod-img">💊</div><div class="prod-info"><div class="prod-nm">Metformin 500mg</div><div class="prod-desc">Antidiabetic · Strip of 10</div><div class="prod-price"><span class="price-v">₹28</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+          <div class="prod-card"><div class="prod-img">🧴</div><div class="prod-info"><div class="prod-nm">Vitamin D3 60K IU</div><div class="prod-desc">Bone health · 4 capsules</div><div class="prod-price"><span class="price-v">₹120</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+          <div class="prod-card"><div class="prod-img">💉</div><div class="prod-info"><div class="prod-nm">Cetirizine 10mg</div><div class="prod-desc">Antiallergic · Strip of 10</div><div class="prod-price"><span class="price-v">₹45</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+          <div class="prod-card"><div class="prod-img">🫀</div><div class="prod-info"><div class="prod-nm">Lisinopril 10mg</div><div class="prod-desc">Antihypertensive · 14 tabs</div><div class="prod-price"><span class="price-v">₹180</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+          <div class="prod-card"><div class="prod-img">🩺</div><div class="prod-info"><div class="prod-nm">Paracetamol 650mg</div><div class="prod-desc">Fever relief · Strip of 15</div><div class="prod-price"><span class="price-v">₹22</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+          <div class="prod-card"><div class="prod-img">🌿</div><div class="prod-info"><div class="prod-nm">Omega-3 Fish Oil</div><div class="prod-desc">Heart health · 60 capsules</div><div class="prod-price"><span class="price-v">₹299</span><button class="add-c" onclick="addCart()">Add</button></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="cart-fab" onclick="toast('Cart ready! Connect Razorpay/Stripe for payments.','info')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+    View Cart <div class="cart-cn" id="cartCnt">0</div>
+  </button>
+</div>
+
+<!-- ═══════════════ SCREEN 7: PROFILE ═══════════════ -->
+<div id="s7" class="screen">
+  <div class="prof-wrap">
+    <div class="prof-hero">
+      <div class="prof-av" id="profAv">?</div>
+      <div class="prof-inf">
+        <h2 id="profName">Loading...</h2>
+        <p id="profEmail">–</p>
+        <div class="prof-bdgs"><span class="prof-bdg" id="profProvider">–</span><span class="prof-bdg">Free Plan</span></div>
+      </div>
+      <button style="margin-left:auto;padding:9px 18px;border-radius:11px;background:#fff;color:#017A5E;font-size:13px;font-weight:700;border:none;cursor:pointer" onclick="toast('Profile editing — connect Supabase to save changes!','info')">Edit Profile</button>
+    </div>
+    <div class="prof-grid">
+      <div class="prof-sec">
+        <div class="ps-title">Account Info</div>
+        <div class="inf-row"><span class="inf-lb">Full Name</span><span class="inf-vl" id="piName">–</span></div>
+        <div class="inf-row"><span class="inf-lb">Email</span><span class="inf-vl" id="piEmail">–</span></div>
+        <div class="inf-row"><span class="inf-lb">Sign-in Method</span><span class="inf-vl" id="piProvider">–</span></div>
+        <div class="inf-row"><span class="inf-lb">Member Since</span><span class="inf-vl" id="piMember">–</span></div>
+        <div class="inf-row"><span class="inf-lb">Last Sign In</span><span class="inf-vl" id="piLastLogin">–</span></div>
+        <div class="inf-row"><span class="inf-lb">Email Verified</span><span class="inf-vl" id="piVerified">–</span></div>
+        <div style="display:flex;gap:10px;margin-top:18px">
+          <button class="btn-s p" onclick="dlFile()">Download Data</button>
+          <button class="btn-s" style="color:var(--danger);border-color:var(--danger)" onclick="signOut()">Sign Out</button>
+        </div>
+      </div>
+      <div class="prof-sec">
+        <div class="ps-title">Health Info</div>
+        <div class="inf-row"><span class="inf-lb">Blood Group</span><span class="inf-vl">O+</span></div>
+        <div class="inf-row"><span class="inf-lb">Height</span><span class="inf-vl">5'10" (178 cm)</span></div>
+        <div class="inf-row"><span class="inf-lb">Weight</span><span class="inf-vl">74 kg</span></div>
+        <div class="inf-row"><span class="inf-lb">BMI</span><span class="inf-vl">23.4 (Normal)</span></div>
+        <div class="inf-row"><span class="inf-lb">Allergies</span><span class="inf-vl">Penicillin</span></div>
+        <div class="inf-row"><span class="inf-lb">Chronic</span><span class="inf-vl">Type 2 Diabetes</span></div>
+      </div>
+      <div class="prof-sec">
+        <div class="ps-title">Security</div>
+        <div class="inf-row"><span class="inf-lb">2FA</span><span class="inf-vl" style="color:var(--succ)">✓ Active</span></div>
+        <div class="inf-row"><span class="inf-lb">Sessions</span><span class="inf-vl">1 active</span></div>
+        <div class="inf-row"><span class="inf-lb">Data Sharing</span><span class="inf-vl" style="color:var(--danger)">Disabled</span></div>
+        <div class="inf-row"><span class="inf-lb">Plan</span><span class="inf-vl">Free</span></div>
+        <div style="margin-top:16px">
+          <button class="btn-s" style="width:100%;padding:9px;justify-content:center" onclick="resetPassword()">Send Password Reset Email</button>
+        </div>
+      </div>
+      <div class="prof-sec">
+        <div class="ps-title">Prescriptions</div>
+        <div style="display:flex;flex-direction:column;gap:0">
+          <div class="inf-row"><span class="inf-lb">Metformin 500mg</span><span class="inf-vl"><span class="badge su">Active</span></span></div>
+          <div class="inf-row"><span class="inf-lb">Lisinopril 10mg</span><span class="inf-vl"><span class="badge su">Active</span></span></div>
+          <div class="inf-row"><span class="inf-lb">Cetirizine 10mg</span><span class="inf-vl"><span class="badge wa">Refill Soon</span></span></div>
+          <div class="inf-row"><span class="inf-lb">Vitamin D3</span><span class="inf-vl"><span class="badge su">Active</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+// ════════════════════════════════════════════
+// ⚙️  SUPABASE CONFIG
+// Replace these 2 values after creating your Supabase project
+// Get them from: supabase.com → your project → Settings → API
+// ════════════════════════════════════════════
+const SUPABASE_URL  = 'https://YOUR_PROJECT_ID.supabase.co';
+const SUPABASE_ANON = 'YOUR_ANON_PUBLIC_KEY';
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ─── STATE ───
+let USER        = null;
+let LOGIN_ROLE  = 'user';
+let IS_SIGNUP   = false;
+let CART        = 0;
+let CAR_IDX     = 0;
+const CAR_MAX   = 3;
+
+// ─── UI HELPERS ───
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  // nav highlight
+  document.querySelectorAll('.nav-links .nav-link').forEach(b => b.classList.remove('act'));
+  ({s1:0,s5:1,s6:2,s3:3})[id] !== undefined &&
+    document.querySelectorAll('.nav-links .nav-link')[({s1:0,s5:1,s6:2,s3:3})[id]]?.classList.add('act');
+}
+
+function loading(msg) { document.getElementById('ovTxt').textContent = msg||'Loading...'; document.getElementById('ov').classList.remove('hidden'); }
+function stopLoading() { document.getElementById('ov').classList.add('hidden'); }
+
+function toast(msg, type='info') {
+  const icons = {success:'✅', error:'❌', info:'ℹ️'};
+  document.getElementById('toastIcon').textContent = icons[type]||'ℹ️';
+  document.getElementById('toastMsg').textContent  = msg;
+  const t = document.getElementById('toast');
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function closeMM() { document.getElementById('mobMenu').classList.remove('open'); }
+
+function authGate(screen) {
+  if (USER) go(screen);
+  else { go('s2'); toast('Please sign in to access your dashboard', 'info'); }
+}
+
+// ─── UPDATE UI AFTER LOGIN ───
+function setUserUI(user) {
+  USER = user;
+  const name     = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'User';
+  const email    = user.email || '';
+  const initials = name.slice(0,2).toUpperCase();
+  const provider = user.app_metadata?.provider || 'email';
+
+  // Navbar
+  document.getElementById('navGuest').style.display = 'none';
+  document.getElementById('navUser').style.display  = 'flex';
+  document.getElementById('navAv').textContent   = initials;
+  document.getElementById('navName').textContent = name;
+
+  // User sidebar
+  document.getElementById('sideAv').textContent    = initials;
+  document.getElementById('sideName').textContent  = name;
+  document.getElementById('sideEmail').textContent = email;
+
+  // Vendor sidebar
+  document.getElementById('vSideAv').textContent   = initials;
+  document.getElementById('vSideName').textContent = name;
+
+  // Profile page
+  document.getElementById('profAv').textContent      = initials;
+  document.getElementById('profName').textContent    = name;
+  document.getElementById('profEmail').textContent   = email;
+  document.getElementById('profProvider').textContent = provider === 'google' ? '🔵 Google Account' : '📧 Email Account';
+  document.getElementById('piName').textContent      = name;
+  document.getElementById('piEmail').textContent     = email;
+  document.getElementById('piProvider').textContent  = provider === 'google' ? 'Google OAuth' : 'Email / Password';
+  document.getElementById('piMember').textContent    = user.created_at ? new Date(user.created_at).toLocaleDateString('en-IN',{year:'numeric',month:'long',day:'numeric'}) : '–';
+  document.getElementById('piLastLogin').textContent = user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '–';
+  document.getElementById('piVerified').textContent  = user.email_confirmed_at ? '✓ Verified' : '⚠ Not verified';
+}
+
+function clearUserUI() {
+  USER = null;
+  document.getElementById('navGuest').style.display = 'flex';
+  document.getElementById('navUser').style.display  = 'none';
+}
+
+// ─── AUTH: LISTEN FOR SESSION CHANGES ───
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' && session?.user) {
+    stopLoading();
+    setUserUI(session.user);
+    // Only auto-navigate away from login screen
+    if (document.getElementById('s2').classList.contains('active')) {
+      const dest = LOGIN_ROLE === 'vendor' ? 's4' : 's3';
+      go(dest);
+      toast(`Welcome, ${session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'User'}! 🎉`, 'success');
+    }
+  }
+  if (event === 'SIGNED_OUT') clearUserUI();
+});
+
+// Check existing session on page load
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session?.user) setUserUI(session.user);
+})();
+
+// ─── GOOGLE SIGN IN ───
+async function signInGoogle() {
+  loading('Connecting to Google…');
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin }
+  });
+  if (error) { stopLoading(); toast(error.message, 'error'); }
+}
+
+// ─── EMAIL SIGN IN / SIGN UP ───
+function setRole(role, btn) {
+  LOGIN_ROLE = role;
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleAuthMode() {
+  IS_SIGNUP = !IS_SIGNUP;
+  document.getElementById('authTitle').textContent   = IS_SIGNUP ? 'Create Account' : 'Welcome Back';
+  document.getElementById('authSub').textContent     = IS_SIGNUP ? 'Sign up for free — no credit card needed' : 'Sign in to your MediCare Pro account';
+  document.getElementById('loginBtn').textContent    = IS_SIGNUP ? 'Create Account' : 'Sign In';
+  document.getElementById('switchTxt').innerHTML     = IS_SIGNUP
+    ? 'Already have an account? <a onclick="toggleAuthMode()">Sign in</a>'
+    : "Don't have an account? <a onclick=\"toggleAuthMode()\">Sign up free</a>";
+  document.getElementById('authErr').classList.remove('show');
+}
+
+function showAuthErr(msg) {
+  const el = document.getElementById('authErr');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+async function signInEmail() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass  = document.getElementById('authPass').value;
+  document.getElementById('authErr').classList.remove('show');
+
+  if (!email || !pass) { showAuthErr('Please enter your email and password.'); return; }
+  if (pass.length < 6) { showAuthErr('Password must be at least 6 characters.'); return; }
+
+  loading(IS_SIGNUP ? 'Creating your account…' : 'Signing in…');
+
+  let result;
+  if (IS_SIGNUP) {
+    result = await sb.auth.signUp({ email, password: pass });
+  } else {
+    result = await sb.auth.signInWithPassword({ email, password: pass });
+  }
+
+  stopLoading();
+
+  if (result.error) {
+    showAuthErr(result.error.message);
+    return;
+  }
+
+  if (IS_SIGNUP && !result.data?.session) {
+    toast('Account created! Check your email to confirm, then sign in.', 'success');
+    toggleAuthMode(); // switch back to sign in
+    return;
+  }
+
+  // Login success handled by onAuthStateChange
+}
+
+async function signOut() {
+  loading('Signing out…');
+  await sb.auth.signOut();
+  stopLoading();
+  go('s1');
+  toast('Signed out successfully.', 'info');
+}
+
+async function resetPassword() {
+  const email = document.getElementById('authEmail')?.value?.trim() || USER?.email || '';
+  if (!email) { toast('Please enter your email first.', 'error'); return; }
+  loading('Sending reset email…');
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + '?reset=true'
+  });
+  stopLoading();
+  if (error) toast(error.message, 'error');
+  else toast(`Password reset email sent to ${email}`, 'success');
+}
+
+// ─── PANEL SWITCHER ───
+function sp(dash, panelId, navEl) {
+  const ids = dash === 'u'
+    ? ['uDash','uAppts','uReports','uRx','uVitals','uOrders','uNotifs']
+    : ['vDash','vOrders','vInv','vClients','vAnalytics','vAlerts'];
+  ids.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('active'); });
+  document.getElementById(panelId)?.classList.add('active');
+  const sid = '#s' + (dash === 'u' ? '3' : '4');
+  document.querySelectorAll(sid + ' .ds-item').forEach(n => n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  const titles = {
+    uDash:'Dashboard',uAppts:'Appointments',uReports:'Medical Reports',uRx:'Prescriptions',
+    uVitals:'Vitals & Health',uOrders:'My Orders',uNotifs:'Notifications',
+    vDash:'Vendor Dashboard',vOrders:'Order Management',vInv:'Inventory',
+    vClients:'Clients',vAnalytics:'Analytics',vAlerts:'Vendor Alerts'
+  };
+  const tid = document.getElementById(dash === 'u' ? 'uTitle' : 'vTitle');
+  if (tid && titles[panelId]) tid.textContent = titles[panelId];
+}
+
+// ─── BOOKING ───
+function selDoc(el, name, spec, fee) {
+  document.querySelectorAll('.doc-item').forEach(d => d.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('sumDoc').textContent  = name;
+  document.getElementById('sumSpec').textContent = spec;
+  document.getElementById('sumFee').innerHTML    = '<b>' + fee + '</b>';
+}
+function selTime(el) {
+  document.querySelectorAll('.t-slot').forEach(t => t.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('sumTime').textContent = el.textContent;
+}
+function bookAppt() {
+  const name  = document.getElementById('bookName').value.trim();
+  const phone = document.getElementById('bookPhone').value.trim();
+  if (!name || !phone) { toast('Please fill in your name and phone number.', 'error'); return; }
+  if (!USER) { toast('Please sign in to book an appointment.', 'info'); go('s2'); return; }
+  toast('Appointment confirmed! You will receive a confirmation SMS.', 'success');
+  go('s3');
+}
+
+// ─── CART ───
+function addCart() { CART++; document.getElementById('cartCnt').textContent = CART; toast('Added to cart!', 'success'); }
+
+// ─── CAROUSEL ───
+function initCar() {
+  const dots = document.getElementById('carDots');
+  if (!dots) return;
+  dots.innerHTML = '';
+  for (let i = 0; i <= CAR_MAX; i++) {
+    const d = document.createElement('button');
+    d.className = 'car-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goCar(i);
+    dots.appendChild(d);
+  }
+}
+function goCar(idx) {
+  CAR_IDX = Math.max(0, Math.min(idx, CAR_MAX));
+  const track = document.getElementById('carTrack');
+  if (track) track.style.transform = `translateX(-${CAR_IDX * (308 + 22)}px)`;
+  document.querySelectorAll('.car-dot').forEach((d, i) => d.classList.toggle('active', i === CAR_IDX));
+}
+function carMove(dir) { goCar(CAR_IDX + dir); }
+initCar();
+setInterval(() => goCar(CAR_IDX >= CAR_MAX ? 0 : CAR_IDX + 1), 4500);
+
+// ─── FILTER BUTTONS ───
+document.querySelectorAll('.fil-row,.cat-list').forEach(row => {
+  row.addEventListener('click', e => {
+    const b = e.target.closest('.fil-btn,.cat-it');
+    if (b) { row.querySelectorAll('.fil-btn,.cat-it').forEach(x => x.classList.remove('active')); b.classList.add('active'); }
+  });
+});
+
+// ─── DOWNLOAD PROTOTYPE ───
+function dlFile() {
+  const html = document.documentElement.outerHTML;
+  const a    = Object.assign(document.createElement('a'), {
+    href    : URL.createObjectURL(new Blob([html], {type:'text/html'})),
+    download: 'MediCare_Pro.html'
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Downloaded! Open the .html file in any browser.', 'success');
+}
+</script>
+</body>
+</html>
